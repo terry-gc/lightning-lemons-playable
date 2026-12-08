@@ -170,10 +170,17 @@ export function syncLayoutChrome() {
   }
 
   if (jp && !document.body.classList.contains("hw-mode")) {
-    const gutterRight = bayRect.left - playRect.left;
-    const gutterCenter = gutterRight / 2;
-    jp.style.left = `${Math.max(0, gutterCenter - jp.offsetWidth / 2)}px`;
-    jp.style.top = `${Math.max(0, bayRect.top - playRect.top + bayRect.height * 0.12)}px`;
+    // Seat entirely in the left gutter beside the bay — never overlap play windows.
+    const gutterWidth = Math.max(0, bayRect.left - playRect.left);
+    const jpW = jp.offsetWidth || 72;
+    if (gutterWidth < jpW + 4) {
+      jp.style.visibility = "hidden";
+    } else {
+      jp.style.visibility = "visible";
+      const left = Math.max(0, (gutterWidth - jpW) / 2);
+      jp.style.left = `${left}px`;
+      jp.style.top = `${Math.max(0, bayRect.top - playRect.top + bayRect.height * 0.14)}px`;
+    }
   }
 
   if (endCollect && !endCollect.hidden) {
@@ -246,16 +253,30 @@ export function initChromeArt() {
     logoImg.src = ASSETS.logo;
   }
 
+  applySceneBackground(ASSETS.bgBase);
+}
+
+/**
+ * Set scene background on #app via element style (not a CSS var).
+ * Relative urls inside var(--scene-image) resolve against css/ and 404.
+ * @param {string} path asset path relative to index.html
+ */
+export function applySceneBackground(path) {
   const app = document.getElementById("app");
-  if (app) {
-    const bg = new Image();
-    bg.onload = () => {
-      app.style.setProperty("--scene-image", `url("${ASSETS.bgBase}")`);
-      app.classList.add("has-scene-art");
-    };
-    bg.onerror = () => {
-      app.classList.remove("has-scene-art");
-    };
-    bg.src = ASSETS.bgBase;
-  }
+  if (!app || !path) return;
+  const abs = new URL(path, window.location.href).href;
+  const probe = new Image();
+  probe.onload = () => {
+    app.style.backgroundImage = `linear-gradient(180deg, rgba(6, 16, 8, 0.35), rgba(6, 16, 8, 0.55)), url("${abs}")`;
+    app.style.backgroundSize = "cover";
+    app.style.backgroundPosition = "center";
+    app.style.backgroundRepeat = "no-repeat";
+    app.classList.add("has-scene-art");
+  };
+  probe.onerror = () => {
+    app.style.backgroundImage = "";
+    app.classList.remove("has-scene-art");
+    console.warn("applySceneBackground: failed to load", path);
+  };
+  probe.src = abs;
 }

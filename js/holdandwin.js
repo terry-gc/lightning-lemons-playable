@@ -3,7 +3,13 @@
  */
 
 import { HW_REELS, HW_ROWS, HW_LIVES, ASSETS, prizeDisplayLabel } from "./config.js";
-import { setBonusMode, paintGrid, getCell, syncLayoutChrome } from "./layout.js";
+import {
+  setBonusMode,
+  paintGrid,
+  getCell,
+  syncLayoutChrome,
+  applySceneBackground,
+} from "./layout.js";
 import { paintCell } from "./symbols.js";
 import { spinCellsTogether, delay } from "./spin.js";
 import { formatMultiplier, formatXBet } from "./format.js";
@@ -49,11 +55,7 @@ export async function enterHoldAndWin(hw, collection) {
   const status = document.getElementById("statusLine");
   if (status) status.textContent = "Hold & Win!";
 
-  const app = document.getElementById("app");
-  if (app) {
-    app.style.setProperty("--scene-image", `url("${ASSETS.bgFeature}")`);
-  }
-
+  applySceneBackground(ASSETS.bgFeature);
   setBonusMode(true);
   renderHwPips(HW_LIVES);
 
@@ -209,12 +211,31 @@ export async function playEndCollect(featureWinCoins, turbo) {
   hideCenterWin();
   const end = document.getElementById("endCollect");
   const amount = document.getElementById("endCollectAmount");
+  const hint = end?.querySelector(".end-collect-hint");
   if (!end || !amount) return;
 
   document.body.classList.add("end-collecting");
   end.hidden = false;
   amount.textContent = "0×";
+  if (hint) hint.textContent = "Counting…";
   syncLayoutChrome();
+
+  /** Listener attached immediately; early click continues as soon as count finishes. */
+  let ready = false;
+  let resolveClick;
+  const waitClick = new Promise((resolve) => {
+    resolveClick = resolve;
+  });
+  const onClick = () => {
+    if (!ready) {
+      end.dataset.pendingContinue = "1";
+      if (hint) hint.textContent = "Finishing…";
+      return;
+    }
+    end.removeEventListener("click", onClick);
+    resolveClick();
+  };
+  end.addEventListener("click", onClick);
 
   const steps = turbo ? 4 : 8;
   for (let i = 1; i <= steps; i++) {
@@ -223,14 +244,15 @@ export async function playEndCollect(featureWinCoins, turbo) {
     await delay(turbo ? 80 : 120, false);
   }
   amount.textContent = formatMultiplier(featureWinCoins);
-
-  await new Promise((resolve) => {
-    const onClick = () => {
-      end.removeEventListener("click", onClick);
-      resolve();
-    };
-    end.addEventListener("click", onClick);
-  });
+  ready = true;
+  if (end.dataset.pendingContinue === "1") {
+    delete end.dataset.pendingContinue;
+    end.removeEventListener("click", onClick);
+    resolveClick();
+  } else {
+    if (hint) hint.textContent = "Click to continue";
+    await waitClick;
+  }
 
   end.hidden = true;
   document.body.classList.remove("end-collecting");
@@ -241,10 +263,7 @@ export async function playEndCollect(featureWinCoins, turbo) {
  */
 export function returnToBase() {
   setBonusMode(false);
-  const app = document.getElementById("app");
-  if (app) {
-    app.style.setProperty("--scene-image", `url("${ASSETS.bgBase}")`);
-  }
+  applySceneBackground(ASSETS.bgBase);
 
   const snap = winState.triggerSnapshot;
   if (snap?.grid) {

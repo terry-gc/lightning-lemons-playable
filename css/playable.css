@@ -50,10 +50,9 @@ body {
 }
 
 .app.has-scene-art {
-  background:
-    linear-gradient(180deg, rgba(6, 16, 8, 0.35), rgba(6, 16, 8, 0.55)),
-    var(--scene-image) center / cover no-repeat,
-    var(--scene-bg);
+  /* background-image set on the element by applySceneBackground() —
+     CSS var urls would resolve against this stylesheet (css/) and 404. */
+  background-color: #061008;
 }
 
 body.hw-mode,
@@ -549,7 +548,9 @@ body.hw-mode .grid,
 .end-collect {
   position: absolute;
   left: 50%;
-  top: -14%;
+  /* Seat in chrome gap under HUD / above bay — avoid overlapping HUD meters */
+  top: auto;
+  bottom: calc(100% + 8px);
   transform: translateX(-50%);
   z-index: 46;
   background: rgba(6, 24, 32, 0.92);
