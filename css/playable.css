@@ -287,6 +287,7 @@ body.hw-mode .reel-frame {
   display: flex;
   align-items: center;
   justify-content: center;
+  place-items: center;
   background: transparent;
   min-height: 0;
   overflow: hidden;
@@ -306,10 +307,6 @@ body.hw-mode .reel-frame {
   justify-content: center;
   margin: auto;
   transition: transform 0.2s ease;
-}
-
-.cell {
-  place-items: center;
 }
 
 .cell.win-hl .sym {
