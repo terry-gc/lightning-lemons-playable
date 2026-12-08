@@ -150,6 +150,7 @@ export const HW_MID_POOL = ["Blank", "Blank", "Blank", "COLLECT"];
 
 /**
  * Asset paths (Drive art). Punched frames have play windows at alpha 0.
+ * Insets / colPerc measured from punched PNG alpha (see assets/art/frame-insets.json).
  */
 export const ASSETS = {
   frameBase: "assets/art/Reel Frames/reels_3x3_punched.png",
@@ -160,9 +161,6 @@ export const ASSETS = {
   bgFeature: "assets/art/Backgrounds/freespins_BG_01.png",
   logo: "assets/art/Lightning_Lemons_Logo.png",
   jpHolder: "assets/art/JackpotHolder.png",
-  /** Measured punched-window insets (% of bay) from Drive frame PNGs. */
-  insetsBase: { left: 7.28, right: 14.0, top: 11.2, bottom: 7.37, gap: 1.12, cols: [336, 281, 339], aspect: "1250 / 1045" },
-  insetsHw: { left: 7.78, right: 8.29, top: 6.21, bottom: 4.11, gap: 1.2, cols: [337, 280, 337], aspect: "1170 / 1240" },
   symbols: {
     WILD: "assets/art/Symbols/LightningLemons_Wild.png",
     HP5: "assets/art/Symbols/HP5_777.png",
@@ -181,6 +179,34 @@ export const ASSETS = {
     MAJOR: "assets/art/Symbols/Prize Coin/Prize Coin_blue.png",
     MEGA: "assets/art/Symbols/Prize Coin/Prize Coin_blue.png",
   },
+  /** Per-column punched windows (% of bay) — base 3×3. */
+  insetsBase: {
+    aspect: "1250 / 1045",
+    colPerc: [
+      { left: 7.28, width: 26.96, top: 11.388, height: 81.531 },
+      { left: 35.28, width: 22.56, top: 11.388, height: 81.531 },
+      { left: 58.88, width: 27.2, top: 11.388, height: 81.531 },
+    ],
+  },
+  /** Per-column punched windows (% of bay) — Hold & Win 3×4. */
+  insetsHw: {
+    aspect: "1170 / 1240",
+    colPerc: [
+      { left: 7.778, width: 28.889, top: 6.371, height: 90.323 },
+      { left: 37.778, width: 24.017, top: 6.371, height: 90.323 },
+      { left: 62.906, width: 28.889, top: 6.371, height: 90.323 },
+    ],
+  },
+  /**
+   * JackpotHolder glass text areas (% of holder image) — MEGA→MINI top→bottom.
+   * Measured from coloured display rects in JackpotHolder.png (not the gold frame).
+   */
+  jpPanels: [
+    { name: "mega", left: 12.29, width: 76.16, top: 16.79, height: 9.25 },
+    { name: "major", left: 12.29, width: 76.16, top: 38.14, height: 9.2 },
+    { name: "minor", left: 12.29, width: 76.16, top: 59.44, height: 9.2 },
+    { name: "mini", left: 12.29, width: 76.16, top: 80.58, height: 9.2 },
+  ],
 };
 
 /**

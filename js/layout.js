@@ -61,6 +61,8 @@ export function buildGridDom(rows, reels = R) {
     grid.appendChild(col);
   }
 
+  // Re-apply after columns exist so absolute window seats take effect
+  applyGridInsets(grid, document.body.classList.contains("hw-mode"));
   approxRowHeight(grid, rowCount);
   return grid;
 }
@@ -71,11 +73,15 @@ export function buildGridDom(rows, reels = R) {
  * @param {number} rows
  */
 export function approxRowHeight(grid, rows) {
-  const bay = document.getElementById("reelBay");
-  if (!bay || !grid) return;
-  const visibleFrac = 0.78;
-  const h = (bay.clientHeight * visibleFrac) / Math.max(1, rows);
-  grid.style.setProperty("--row-h", `${Math.max(24, h)}px`);
+  if (!grid) return;
+  // Prefer first column's punched height so strip cells match visible windows
+  const col = grid.querySelector(".col");
+  const colH = col?.clientHeight || 0;
+  const h = colH > 0 ? colH / Math.max(1, rows) : 48;
+  grid.style.setProperty("--row-h", `${Math.max(20, h)}px`);
+  grid.querySelectorAll(".col").forEach((c) => {
+    c.style.setProperty("--strip-row", `${Math.max(20, h)}px`);
+  });
 }
 
 /**
@@ -93,7 +99,8 @@ function bindFrame(frame, preferred, fallback) {
 }
 
 /**
- * Apply measured punched-window insets + column fractions to the grid.
+ * Seat each reel column inside its measured punched window (% of bay).
+ * Grid itself fills the bay; columns are absolutely positioned from colPerc.
  * @param {HTMLElement} grid
  * @param {boolean} hw
  */
@@ -102,17 +109,45 @@ export function applyGridInsets(grid, hw) {
   const inset = hw ? ASSETS.insetsHw : ASSETS.insetsBase;
   const bay = document.getElementById("reelBay");
   if (bay && inset.aspect) {
-    bay.style.aspectRatio = inset.aspect.replace(/\s/g, "");
+    bay.style.aspectRatio = String(inset.aspect).replace(/\s/g, "");
   }
-  grid.style.left = `${inset.left}%`;
-  grid.style.right = `${inset.right}%`;
-  grid.style.top = `${inset.top}%`;
-  grid.style.bottom = `${inset.bottom}%`;
-  grid.style.columnGap = `${inset.gap}%`;
-  if (inset.cols?.length) {
-    grid.style.gridTemplateColumns = inset.cols.map((c) => `${c}fr`).join(" ");
-  } else {
-    grid.style.gridTemplateColumns = "repeat(3, 1fr)";
+  // Full bay — columns carry the window geometry
+  grid.style.left = "0";
+  grid.style.right = "0";
+  grid.style.top = "0";
+  grid.style.bottom = "0";
+  grid.style.display = "block";
+  grid.style.gridTemplateColumns = "";
+  grid.style.columnGap = "";
+  grid.classList.toggle("grid-abs-cols", true);
+
+  const cols = [...grid.querySelectorAll(":scope > .col")];
+  const perc = inset.colPerc || [];
+  cols.forEach((col, i) => {
+    const p = perc[i];
+    if (!p) return;
+    col.style.position = "absolute";
+    col.style.left = `${p.left}%`;
+    col.style.width = `${p.width}%`;
+    col.style.top = `${p.top}%`;
+    col.style.height = `${p.height}%`;
+    col.style.margin = "0";
+  });
+}
+
+/**
+ * Place JP value labels onto measured glass rects of JackpotHolder.png.
+ */
+export function applyJpPanelLayout() {
+  const panels = ASSETS.jpPanels || [];
+  for (const p of panels) {
+    const el = document.querySelector(`.jp-value[data-jp="${p.name}"]`);
+    if (!el) continue;
+    el.style.left = `${p.left}%`;
+    el.style.width = `${p.width}%`;
+    el.style.top = `${p.top}%`;
+    el.style.height = `${p.height}%`;
+    el.style.right = "auto";
   }
 }
 
@@ -155,8 +190,9 @@ export function setBonusMode(on) {
     rowBlock.hidden = true;
     rowBlock.setAttribute("aria-hidden", "true");
   }
+  // JackpotHolder stays visible in base and Hold & Win
   if (jp) {
-    jp.style.visibility = on ? "hidden" : "visible";
+    jp.style.visibility = "visible";
   }
 
   requestAnimationFrame(() => {
@@ -193,14 +229,13 @@ export function syncLayoutChrome() {
     logo.style.top = `${hudRect.bottom - appRect.top + 4}px`;
   }
 
-  if (jp && !document.body.classList.contains("hw-mode")) {
-    // Seat JackpotHolder in the left gutter; scale to bay height.
+  if (jp) {
+    // Seat JackpotHolder in the left gutter (base + Hold & Win).
     jp.style.visibility = "visible";
     const targetH = Math.min(bayRect.height * 0.92, playRect.height);
     jp.style.height = `${targetH}px`;
     const jpW = jp.offsetWidth || targetH * 0.45;
     const gutterWidth = Math.max(0, bayRect.left - playRect.left);
-    // Prefer left of bay; if gutter tight, tuck just left of bay without covering windows
     let left = (gutterWidth - jpW) / 2;
     if (gutterWidth < jpW + 8) {
       left = Math.min(-4, bayRect.left - playRect.left - jpW - 6);
@@ -223,9 +258,11 @@ export function syncLayoutChrome() {
 
   const grid = document.getElementById("grid");
   if (grid) {
+    applyGridInsets(grid, document.body.classList.contains("hw-mode"));
     const rows = Number(grid.dataset.rows) || V;
     approxRowHeight(grid, rows);
   }
+  applyJpPanelLayout();
 }
 
 /**
@@ -290,6 +327,7 @@ export function initChromeArt() {
 
   applySceneBackground(ASSETS.bgBase);
   applyGridInsets(document.getElementById("grid"), false);
+  applyJpPanelLayout();
 }
 
 /**
