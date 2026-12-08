@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lightning Lemons 3×3</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/playable.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="hud" id="hud">
+      <div class="hud-meter hud-balance">
+        <span class="hud-label">Balance</span>
+        <span class="hud-value" id="balance">$10.00</span>
+        <button type="button" class="btn btn-set" id="setBalBtn" aria-haspopup="true" aria-expanded="false">SET</button>
+      </div>
+      <div class="hud-meter">
+        <span class="hud-label">Bet</span>
+        <span class="hud-value" id="bet">$0.10</span>
+      </div>
+      <div class="hud-meter">
+        <span class="hud-label">Last Win</span>
+        <span class="hud-value" id="lastWin">$0.00</span>
+      </div>
+    </header>
+
+    <div class="brand" id="brandLogo" aria-label="Lightning Lemons">
+      <img class="brand-img" alt="Lightning Lemons" draggable="false" />
+      <span class="brand-name">Lightning Lemons</span>
+    </div>
+
+    <div class="play-row" id="playRow">
+      <aside class="jp-meters" id="jpMeters" aria-label="Jackpot meters">
+        <div class="jp-chip" data-jp="mini">MINI<br /><span>10×</span></div>
+        <div class="jp-chip" data-jp="minor">MINOR<br /><span>25×</span></div>
+        <div class="jp-chip" data-jp="major">MAJOR<br /><span>50×</span></div>
+        <div class="jp-chip" data-jp="mega">MEGA<br /><span>100×</span></div>
+      </aside>
+
+      <div class="reel-bay" id="reelBay">
+        <img class="reel-frame" id="reelFrame" src="assets/reel-frame-base.svg" alt="" draggable="false" />
+        <div class="grid" id="grid" style="--rows: 3" data-reels="3" data-rows="3"></div>
+        <div class="row-block" id="rowBlock" hidden aria-hidden="true"></div>
+
+        <div class="hw-lives" id="hwLives" hidden aria-hidden="true">
+          <div class="hw-lives-title">HOLD &amp; WIN</div>
+          <div class="hw-lives-meta" id="hwGridLabel">3×4</div>
+          <div class="hw-pips" id="hwPips"></div>
+        </div>
+
+        <div class="center-win" id="centerWin" hidden aria-live="polite"></div>
+        <div class="end-collect" id="endCollect" hidden>
+          <div class="end-collect-amount" id="endCollectAmount">0×</div>
+          <div class="end-collect-hint">Click to continue</div>
+        </div>
+      </div>
+    </div>
+
+    <p class="status-line" id="statusLine" role="status">Ready — press SPIN</p>
+
+    <div class="controls" id="controls">
+      <button type="button" class="btn btn-turbo" id="turboBtn" aria-pressed="false">TURBO</button>
+      <button type="button" class="btn btn-spin" id="spinBtn">SPIN</button>
+      <button type="button" class="btn btn-auto" id="autoBtn" aria-haspopup="true" aria-expanded="false">AUTO ▾</button>
+    </div>
+
+    <div class="panels" id="panels">
+      <button type="button" class="btn btn-panel" id="payBtn">PAYTABLE</button>
+      <button type="button" class="btn btn-panel" id="forceWinBtn" title="Debug">FORCE LINE</button>
+      <button type="button" class="btn btn-panel" id="forceCollectBtn" title="Debug">FORCE COLLECT</button>
+      <button type="button" class="btn btn-panel" id="forceHwBtn" title="Debug">FORCE H&amp;W</button>
+    </div>
+  </div>
+
+  <div id="setBalMenu" class="dropdown-menu" hidden role="menu" aria-label="Set balance">
+    <button type="button" data-set="50" role="menuitem">50× BET</button>
+    <button type="button" data-set="100" role="menuitem">100× BET</button>
+    <button type="button" data-set="200" role="menuitem">200× BET</button>
+    <button type="button" data-set="500" role="menuitem">500× BET</button>
+    <button type="button" data-set="unlimited" role="menuitem">Unlimited</button>
+    <button type="button" data-set="auto" role="menuitem">AUTO…</button>
+  </div>
+  <div id="autoMenu" class="dropdown-menu" hidden role="menu" aria-label="Autoplay">
+    <button type="button" data-auto="10" role="menuitem">10</button>
+    <button type="button" data-auto="20" role="menuitem">20</button>
+    <button type="button" data-auto="50" role="menuitem">50</button>
+    <button type="button" data-auto="100" role="menuitem">100</button>
+    <button type="button" data-auto="stop" role="menuitem">STOP</button>
+  </div>
+  <dialog id="payDialog" class="pay-dialog">
+    <form method="dialog">
+      <h2>Paytable (stub)</h2>
+      <ul>
+        <li><strong>5 paylines</strong> — 3-oak only (not ways)</li>
+        <li><strong>WILD</strong> 500 · HP5 250 · HP4 100 · HP3 75 · HP2 50 · HP1 25</li>
+        <li><strong>LP4–LP1</strong> 20 / 15 / 10 / 5 coins (× betMultiplier)</li>
+        <li><strong>Reels 1&amp;3</strong> fruits + PRIZE · <strong>Reel 2</strong> fruits + COLLECT</li>
+        <li><strong>PRIZE</strong> ladder 1–8,10,25,50,100 → display 1–8 / MINI / MINOR / MAJOR / MEGA</li>
+        <li><strong>Collect</strong> one side; bonus MULTI / BOOST / SPLIT · both sides → Hold &amp; Win</li>
+        <li><strong>Hold &amp; Win</strong> 3×4, 3 lives; prizes feed collectors then clear</li>
+      </ul>
+      <p>Integer coins; minBet / BET = 10 ($0.10). Method stub only — not certified RTP.</p>
+      <button value="ok" class="btn">Close</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
