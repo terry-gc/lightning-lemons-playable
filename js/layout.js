@@ -39,7 +39,7 @@ export function buildGridDom(rows, reels = R) {
   const rowCount = Math.max(1, rows | 0);
   const reelCount = Math.max(1, reels | 0);
   grid.style.setProperty("--rows", String(rowCount));
-  grid.style.gridTemplateColumns = `repeat(${reelCount}, 1fr)`;
+  applyGridInsets(grid, document.body.classList.contains("hw-mode"));
   grid.dataset.reels = String(reelCount);
   grid.dataset.rows = String(rowCount);
   grid.replaceChildren();
@@ -86,10 +86,34 @@ export function approxRowHeight(grid, rows) {
  */
 function bindFrame(frame, preferred, fallback) {
   frame.onerror = () => {
-    if (frame.src.includes(fallback)) return;
+    if (frame.getAttribute("src") === fallback) return;
     frame.src = fallback;
   };
   frame.src = preferred;
+}
+
+/**
+ * Apply measured punched-window insets + column fractions to the grid.
+ * @param {HTMLElement} grid
+ * @param {boolean} hw
+ */
+export function applyGridInsets(grid, hw) {
+  if (!grid) return;
+  const inset = hw ? ASSETS.insetsHw : ASSETS.insetsBase;
+  const bay = document.getElementById("reelBay");
+  if (bay && inset.aspect) {
+    bay.style.aspectRatio = inset.aspect.replace(/\s/g, "");
+  }
+  grid.style.left = `${inset.left}%`;
+  grid.style.right = `${inset.right}%`;
+  grid.style.top = `${inset.top}%`;
+  grid.style.bottom = `${inset.bottom}%`;
+  grid.style.columnGap = `${inset.gap}%`;
+  if (inset.cols?.length) {
+    grid.style.gridTemplateColumns = inset.cols.map((c) => `${c}fr`).join(" ");
+  } else {
+    grid.style.gridTemplateColumns = "repeat(3, 1fr)";
+  }
 }
 
 /**
@@ -170,17 +194,19 @@ export function syncLayoutChrome() {
   }
 
   if (jp && !document.body.classList.contains("hw-mode")) {
-    // Seat entirely in the left gutter beside the bay — never overlap play windows.
+    // Seat JackpotHolder in the left gutter; scale to bay height.
+    jp.style.visibility = "visible";
+    const targetH = Math.min(bayRect.height * 0.92, playRect.height);
+    jp.style.height = `${targetH}px`;
+    const jpW = jp.offsetWidth || targetH * 0.45;
     const gutterWidth = Math.max(0, bayRect.left - playRect.left);
-    const jpW = jp.offsetWidth || 72;
-    if (gutterWidth < jpW + 4) {
-      jp.style.visibility = "hidden";
-    } else {
-      jp.style.visibility = "visible";
-      const left = Math.max(0, (gutterWidth - jpW) / 2);
-      jp.style.left = `${left}px`;
-      jp.style.top = `${Math.max(0, bayRect.top - playRect.top + bayRect.height * 0.14)}px`;
+    // Prefer left of bay; if gutter tight, tuck just left of bay without covering windows
+    let left = (gutterWidth - jpW) / 2;
+    if (gutterWidth < jpW + 8) {
+      left = Math.min(-4, bayRect.left - playRect.left - jpW - 6);
     }
+    jp.style.left = `${left}px`;
+    jp.style.top = `${Math.max(0, bayRect.top - playRect.top + (bayRect.height - targetH) / 2)}px`;
   }
 
   if (endCollect && !endCollect.hidden) {
@@ -253,7 +279,17 @@ export function initChromeArt() {
     logoImg.src = ASSETS.logo;
   }
 
+  const jpArt = document.getElementById("jpHolderArt");
+  if (jpArt) {
+    jpArt.onerror = () => {
+      console.warn("JackpotHolder art missing — values still shown");
+      jpArt.hidden = true;
+    };
+    jpArt.src = ASSETS.jpHolder;
+  }
+
   applySceneBackground(ASSETS.bgBase);
+  applyGridInsets(document.getElementById("grid"), false);
 }
 
 /**

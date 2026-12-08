@@ -22,6 +22,6 @@ Or open `index.html` directly in a modern browser (ES modules).
 
 - Integer coins; `BET` / `minBet` = **10** ($0.10); `formatMoney` / `formatX` per controls guide
 - Base: **3×3 paylines** (5 lines); sides = fruits+PRIZE, middle = fruits+COLLECT
-- Hold & Win: **3×4**, 3 lives (Method v0-0-6); prizes feed collectors then clear
+- Hold & Win: **3×4**, 3 lives; prizes feed collectors then clear
 - PRIZE ladder display: 1–8 / MINI(10) / MINOR(25) / MAJOR(50) / MEGA(100)
 - Art from the project Drive folder under `assets/art/` (reel frames punched for overlay windows)

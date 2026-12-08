@@ -34,10 +34,12 @@
 
     <div class="play-row" id="playRow">
       <aside class="jp-meters" id="jpMeters" aria-label="Jackpot meters">
-        <div class="jp-chip" data-jp="mini">MINI<br /><span>10×</span></div>
-        <div class="jp-chip" data-jp="minor">MINOR<br /><span>25×</span></div>
-        <div class="jp-chip" data-jp="major">MAJOR<br /><span>50×</span></div>
-        <div class="jp-chip" data-jp="mega">MEGA<br /><span>100×</span></div>
+        <img class="jp-holder-art" id="jpHolderArt" alt="" draggable="false" />
+        <!-- Values sit in JackpotHolder glass panels (MEGA→MINI top→bottom) -->
+        <div class="jp-value" data-jp="mega"><span>100×</span></div>
+        <div class="jp-value" data-jp="major"><span>50×</span></div>
+        <div class="jp-value" data-jp="minor"><span>25×</span></div>
+        <div class="jp-value" data-jp="mini"><span>10×</span></div>
       </aside>
 
       <div class="reel-bay" id="reelBay">

@@ -44,10 +44,10 @@ export function refreshHud() {
 }
 
 /**
- * Paint fixed ×bet jackpot chips (no progressive pot in maths).
+ * Paint fixed ×bet values into JackpotHolder glass panels.
  */
 export function syncJpMeters() {
-  document.querySelectorAll(".jp-chip[data-jp]").forEach((el) => {
+  document.querySelectorAll(".jp-value[data-jp]").forEach((el) => {
     const key = String(el.getAttribute("data-jp") || "").toUpperCase();
     const x = JACKPOT_XBET[key];
     const span = el.querySelector("span");

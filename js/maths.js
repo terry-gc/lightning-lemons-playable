@@ -381,7 +381,7 @@ export function resolveCollection(grid, prizes, betMultiplier = 1, force) {
 }
 
 /**
- * Hold & Win Standard (Method): 3×4, 1 COLLECT, 3 lives.
+ * Hold & Win Standard: 3×4, 1 COLLECT, 3 lives.
  * Life spent at spin start; blank-only → lose life; prize/collect → reset to 3.
  * PRIZE added to each collector then cleared next spin; COLLECT locks.
  * @param {object} collection

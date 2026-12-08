@@ -14,8 +14,8 @@ export const V = 3;
 export const COLLECT_REEL = 1;
 
 /**
- * Hold & Win grid per Method: **3 reels × 4 rows**
- * (maths-reference v0-0-4 said 5×4 — Method overrides).
+ * Hold & Win grid: **3 reels × 4 rows** (Method + user confirmation).
+ * Feature frame: Drive reels_3x4_punched.png.
  */
 export const HW_REELS = 3;
 export const HW_ROWS = 4;
@@ -160,6 +160,9 @@ export const ASSETS = {
   bgFeature: "assets/art/Backgrounds/freespins_BG_01.png",
   logo: "assets/art/Lightning_Lemons_Logo.png",
   jpHolder: "assets/art/JackpotHolder.png",
+  /** Measured punched-window insets (% of bay) from Drive frame PNGs. */
+  insetsBase: { left: 7.28, right: 14.0, top: 11.2, bottom: 7.37, gap: 1.12, cols: [336, 281, 339], aspect: "1250 / 1045" },
+  insetsHw: { left: 7.78, right: 8.29, top: 6.21, bottom: 4.11, gap: 1.2, cols: [337, 280, 337], aspect: "1170 / 1240" },
   symbols: {
     WILD: "assets/art/Symbols/LightningLemons_Wild.png",
     HP5: "assets/art/Symbols/HP5_777.png",
