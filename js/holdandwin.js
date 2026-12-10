@@ -64,8 +64,16 @@ export async function enterHoldAndWin(hw, collection) {
   );
   const extras = {};
 
-  // Opening paint from trigger / locked collect
-  const opening = hw.opening || hw.locked || {};
+  const initialLocked =
+    hw.initialLocked ||
+    Object.fromEntries(
+      Object.entries(hw.opening || {}).filter(
+        ([, val]) => val.symbol === "COLLECT" || val.collector
+      )
+    );
+
+  // Opening paint from trigger / initial starting collector(s)
+  const opening = hw.opening || initialLocked;
   for (const [key, val] of Object.entries(opening)) {
     const [reel, row] = key.split(",").map(Number);
     if (!symbols[reel]) continue;
@@ -77,15 +85,15 @@ export async function enterHoldAndWin(hw, collection) {
       };
     }
   }
-  // Ensure locked collects from hw.locked
-  for (const [key, val] of Object.entries(hw.locked || {})) {
+  // Ensure initial starting collector(s) are painted as COLLECT
+  for (const [key] of Object.entries(initialLocked)) {
     const [reel, row] = key.split(",").map(Number);
     if (!symbols[reel]) continue;
     symbols[reel][row] = "COLLECT";
   }
 
   paintGrid(symbols, extras);
-  for (const [key, val] of Object.entries(hw.locked || {})) {
+  for (const [key, val] of Object.entries(initialLocked)) {
     if (val.symbol !== "COLLECT" && !val.collector) continue;
     const [reel, row] = key.split(",").map(Number);
     getCell(reel, row)?.classList.add("locked");

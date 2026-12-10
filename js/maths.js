@@ -341,7 +341,7 @@ export function resolveCollection(grid, prizes, betMultiplier = 1, force) {
     modifier = { kind: "MULTI", mult };
     mapped.forEach((p) => {
       p.finalValue = p.startValue * mult;
-      p.label = prizeDisplayLabel(p.finalValue);
+      p.label = prizeDisplayLabel(p.finalValue, { allowJackpot: false });
     });
   } else if (roll === "boost") {
     const steps = pick(BOOST_STEPS);
@@ -395,6 +395,11 @@ function buildHoldAndWinFeature(collection, betMultiplier) {
   /** Locked COLLECT cells only (prizes are transient). */
   const lockedCollect = new Map();
   lockedCollect.set(`${COLLECT_REEL},1`, { symbol: "COLLECT", prizeXBet: 0, collector: true });
+
+  /** Snapshot initial starting collector(s) before respin simulation. */
+  const initialLocked = Object.fromEntries(
+    [...lockedCollect.entries()].map(([k, v]) => [k, { ...v }])
+  );
 
   /** Seed trigger prizes onto matching side reels for opening paint. */
   /** @type {Record<string, { symbol: string, prizeXBet: number, transient?: boolean }>} */
@@ -562,6 +567,7 @@ function buildHoldAndWinFeature(collection, betMultiplier) {
     events,
     featureWin,
     triggerWin: xBetToCoins(triggerValue, betMultiplier),
+    initialLocked,
     locked: Object.fromEntries(
       [...lockedCollect.entries()].map(([k, v]) => [k, v])
     ),

@@ -210,17 +210,23 @@ export const ASSETS = {
 };
 
 /**
- * Map ladder ×bet to face label (1..8 or MINI/MINOR/MAJOR/MEGA).
+ * Map ladder ×bet to face label (numeric n× or exact MINI/MINOR/MAJOR/MEGA).
+ * Non-jackpot values (and multiplied cash prizes when allowJackpot is false)
+ * never receive jackpot labels.
  * @param {number} xBet
+ * @param {{ allowJackpot?: boolean }} [opts]
  * @returns {string}
  */
-export function prizeDisplayLabel(xBet) {
+export function prizeDisplayLabel(xBet, opts = {}) {
   const v = Number(xBet) || 0;
-  if (v >= JACKPOT_XBET.MEGA) return "MEGA";
-  if (v >= JACKPOT_XBET.MAJOR) return "MAJOR";
-  if (v >= JACKPOT_XBET.MINOR) return "MINOR";
-  if (v >= JACKPOT_XBET.MINI) return "MINI";
-  return String(v);
+  const allowJackpot = opts.allowJackpot !== false;
+  if (allowJackpot) {
+    if (v === JACKPOT_XBET.MEGA) return "MEGA";
+    if (v === JACKPOT_XBET.MAJOR) return "MAJOR";
+    if (v === JACKPOT_XBET.MINOR) return "MINOR";
+    if (v === JACKPOT_XBET.MINI) return "MINI";
+  }
+  return `${v}×`;
 }
 
 /**
