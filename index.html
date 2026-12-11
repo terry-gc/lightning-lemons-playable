@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lightning Lemon 3x3 — v0-0-6 base game and Hold &amp; Win</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lightning Lemon 3x3 — v0-0-7 base game and Hold &amp; Win</title>
 <meta name="claude:search" content="A playable prototype of the Lightning Lemon 3x3 slot with five lines, collect modifiers and a Hold and Win feature. Spin, set a demo balance, and open the maths panel to compare results with the workbook or force outcomes. Greek temple backdrop with lemon-god characters, fruit and jewel symbols and gold numerals.">
 <style>:root{--gold:#ffd54a;--lemon:#ffe95c;--ink:#0b1030;--panel:#151b45;--line:#33408a;--green:#4fe07a;--blue:#47b8ff;--purple:#c47bff;color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -313,7 +313,7 @@ body.hw[data-hwv=boost] .pot[data-k=boost],body.hw[data-hwv=multi] .pot[data-k=m
 </style></head><body>
 <div class="shade"></div>
 <main id="app">
-<div class="banner">BASE GAME + HOLD &amp; WIN · MATHS v0-0-6</div>
+<div class="banner">BASE GAME + HOLD &amp; WIN · MATHS v0-0-7</div>
 <header><div class="logo"><img src="img/logo.webp" alt="Lightning Lemons 3x3"></div></header>
 <div class="jps"><div class="jp"><img src="img/jp_mini.webp" alt="MINI"><span></span></div><div class="jp"><img src="img/jp_minor.webp" alt="MINOR"><span></span></div><div class="jp"><img src="img/jp_major.webp" alt="MAJOR"><span></span></div><div class="jp"><img src="img/jp_mega.webp" alt="MEGA"><span></span></div></div>
 <div class="pots"><div class="pot" data-k="boost" data-step="0"><div class="pips"><i></i><i></i><i></i></div><label>BOOST</label></div><div class="pot" data-k="multi" data-step="0"><div class="pips"><i></i><i></i><i></i></div><label>MULTI</label></div><div class="pot" data-k="split" data-step="0"><div class="pips"><i></i><i></i><i></i></div><label>SPLIT</label></div></div>
@@ -328,8 +328,8 @@ body.hw[data-hwv=boost] .pot[data-k=boost],body.hw[data-hwv=multi] .pot[data-k=m
 </main>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
 <script>
-const MATHS={"strips":{"RS1":[["LP1","LP2","LP1","HP1","HP1","LP4","LP4","LP1","LP3","LP1","HP1","HP1","HP1","LP2","HP2","LP4","WILD","HP5","HP4","WILD","LP4","LP4","HP2","LP2","LP1","LP3","LP1","HP3","HP3","HP1","LP4","HP1","HP2","LP2","LP1","LP3","HP4","LP2","LP1","LP3","LP1","LP2","LP1","LP3","LP1","HP4","HP1","LP2","HP3","HP2","LP2","LP1","LP3","LP1","LP2","LP1","LP3","LP1","LP2","LP1","LP3","LP1","LP2","LP1","LP3"],["HP5","WILD","LP3","LP1","LP1","HP3","LP1","LP4","LP2","LP2","HP3","COLLECT","LP3","LP1","LP4","LP2","HP1","LP1","COLLECT","LP1","LP3","LP1","LP3","HP5","LP3","LP1","LP4","LP4","HP4","LP2","LP2","LP2","LP2","LP2","COLLECT","HP1","LP3","LP1","LP3","LP1","LP4","LP2","HP3","LP4","COLLECT","LP1","WILD","HP4","LP2","LP1","LP3","HP2","HP2","COLLECT","LP2","HP1","LP1","HP2","COLLECT","LP3","LP1","LP4","LP4","LP2","LP1"],["LP1","HP1","LP2","LP4","LP1","LP1","HP1","LP2","LP1","LP1","HP1","LP2","LP2","LP1","LP1","HP1","LP2","LP4","LP1","LP1","HP1","LP2","LP3","LP3","LP3","LP3","LP3","LP3","LP2","LP4","LP1","LP1","LP3","LP2","LP2","LP1","HP2","HP3","WILD","HP2","HP5","LP1","LP1","HP3","HP4","HP3","WILD","HP2","HP4","HP1","LP3","LP2","LP4","LP1","LP1","LP4","LP4","LP4","LP1","LP1","HP1","LP2","LP2","LP4","LP1"]],"RS2":[["LP1","LP2","LP1","LP2","LP1","LP4","LP1","LP2","LP1","LP2","LP1","LP2","LP1","LP2","LP1","PRIZE","PRIZE","PRIZE","WILD","HP4","HP3","HP5","PRIZE","WILD","LP4","PRIZE","LP1","PRIZE","LP1","LP3","HP2","LP1","PRIZE","LP1","LP3","LP1","LP2","LP1","LP2","LP1","LP2","LP1","LP2","LP1","PRIZE","PRIZE","PRIZE","LP1","HP1","LP1","LP3","LP3","LP4","LP4","LP1","LP3","LP3","LP4","LP4","LP1","LP3"],["LP3","LP3","HP1","LP1","LP4","LP2","LP3","LP3","HP2","WILD","HP2","LP1","LP2","HP3","LP1","HP1","LP2","LP3","HP2","WILD","LP1","LP1","LP4","LP2","LP3","LP3","LP1","HP4","LP2","HP1","LP1","LP4","LP2","HP2","LP2","LP1","LP4","LP2","LP1","LP1","HP5","LP1","LP4","LP2","LP1","LP4","LP2"],["HP4","LP4","LP1","LP1","LP3","LP2","LP2","LP4","LP1","LP1","LP3","PRIZE","PRIZE","PRIZE","LP1","LP1","HP3","LP2","WILD","PRIZE","PRIZE","LP1","PRIZE","HP5","LP2","LP2","LP1","WILD","LP3","LP2","LP2","LP4","LP1","LP1","LP3","LP2","LP2","LP4","LP1","LP1","LP3","LP2","PRIZE","PRIZE","PRIZE","LP1","LP1","LP3","LP2","LP1","LP1","LP3","LP2","HP2","LP1","PRIZE","LP2","LP3","LP1","LP1","HP1"]],"RS3":[["PRIZE","PRIZE","PRIZE","HP3","LP1","PRIZE","HP1","LP2","PRIZE","PRIZE","LP1","PRIZE","PRIZE","PRIZE","LP2","LP2","PRIZE","PRIZE","HP3","LP1","PRIZE","LP4","LP1","PRIZE","LP2","LP3"],["LP1","COLLECT","HP1","LP3","COLLECT","LP1","HP5","COLLECT","LP3","LP4","COLLECT","LP4","LP1","COLLECT","LP2","LP4","COLLECT","LP4","LP3","COLLECT","LP2","LP1","COLLECT","HP1","HP1","COLLECT","HP4","HP1","COLLECT","LP2","LP2","COLLECT","LP1","HP3","COLLECT","LP3","LP2","COLLECT","HP2","LP1","COLLECT","LP1","LP2","COLLECT","HP2","LP3","COLLECT","LP4","HP4","COLLECT","HP2"],["PRIZE","PRIZE","PRIZE","HP3","LP1","PRIZE","HP1","LP2","PRIZE","PRIZE","LP1","PRIZE","PRIZE","PRIZE","LP2","LP2","PRIZE","PRIZE","HP3","LP1","PRIZE","LP4","LP1","PRIZE","LP2","LP3"]],"RS4":[["PRIZE","PRIZE","PRIZE","HP3","LP1","PRIZE","HP1","LP2","PRIZE","PRIZE","LP1","PRIZE","PRIZE","PRIZE","LP2","LP2","PRIZE","PRIZE","HP3","LP1","PRIZE","LP4","LP1","PRIZE","LP2","LP3"],["LP1","COLLECT","HP1","LP3","COLLECT","LP1","HP5","COLLECT","LP3","LP4","COLLECT","LP4","LP1","COLLECT","LP2","LP4","COLLECT","LP4","LP3","COLLECT","LP2","LP1","COLLECT","HP1","HP1","COLLECT","HP4","HP1","COLLECT","LP2","LP2","COLLECT","LP1","HP3","COLLECT","LP3","LP2","COLLECT","HP2","LP1","COLLECT","LP1","LP2","COLLECT","HP2","LP3","COLLECT","LP4","HP4","COLLECT","HP2"],["HP1","HP2","LP1","LP2","LP2","HP2","HP4","LP1","HP2","LP1","LP1","HP1","LP3","HP1","LP1","LP2","WILD","LP2","LP3","HP4","HP4","LP4","LP1","HP2","HP1","LP4","LP4","LP4","LP4","LP1","LP1","HP2","HP2","HP2","HP2","HP2","HP1","LP4","LP4","LP3","LP3","LP2","LP2","LP1","LP1","HP5","HP5","HP4","HP3","HP3","HP3","HP2","HP1","HP1","LP4","LP3","LP3","LP1","LP1","LP1","LP1","LP2","LP3","LP3","HP3"]],"RS5":[["HP4","LP4","LP4","LP1","LP4","LP2","LP1","LP4","LP1","LP4","HP2","HP1","LP1","LP1","LP4","LP3","LP2","LP2","LP1","LP1","HP1","HP1","LP2","LP1","LP1","HP5","LP3","HP1","LP1","LP4","HP4","LP4","HP1","HP1","HP2","HP4","HP4","LP1","LP1","LP2","LP2","LP3","LP3","LP4","HP1","HP1","HP1","HP1","HP2","HP2","HP2","HP2","HP2","HP3","WILD","HP3","HP2","HP2","HP1","LP4","LP3","LP3","LP2","LP2","LP1"],["LP1","COLLECT","HP1","LP3","COLLECT","LP1","HP5","COLLECT","LP3","LP4","COLLECT","LP4","LP1","COLLECT","LP2","LP4","COLLECT","LP4","LP3","COLLECT","LP2","LP1","COLLECT","HP1","HP1","COLLECT","HP4","HP1","COLLECT","LP2","LP2","COLLECT","LP1","HP3","COLLECT","LP3","LP2","COLLECT","HP2","LP1","COLLECT","LP1","LP2","COLLECT","HP2","LP3","COLLECT","LP4","HP4","COLLECT","HP2"],["PRIZE","PRIZE","PRIZE","HP3","LP1","PRIZE","HP1","LP2","PRIZE","PRIZE","LP1","PRIZE","PRIZE","PRIZE","LP2","LP2","PRIZE","PRIZE","HP3","LP1","PRIZE","LP4","LP1","PRIZE","LP2","LP3"]]},"weights":{"RS1":5000,"RS2":7000,"RS3":160,"RS4":240,"RS5":240},"pay":{"WILD":500,"HP5":250,"HP4":100,"HP3":75,"HP2":50,"HP1":25,"LP4":20,"LP3":15,"LP2":10,"LP1":5},"lines":[[1,1,1],[0,0,0],[2,2,2],[0,1,2],[2,1,0]],"coins":[[1,3400],[2,2200],[3,600],[4,200],[5,100],[6,20],[7,20],[8,50],[10,150],[25,34],[50,13],[100,7]],"ladder":[1,2,3,4,5,6,7,8,10,25,50,100],"mods":{"1":[["none",1200],["multi",200],["split",200],["boost",200]],"2":[["none",900],["multi",200],["split",200],["boost",200]],"3":[["none",600],["multi",200],["split",200],["boost",200]]},"multis":[[2,60],[3,35],[4,5]],"boosts":[[1,50],[2,30],[3,15],[4,5]],"jackpotNames":{"10":"MINI","25":"MINOR","50":"MAJOR","100":"MEGA"},"ints":{"numReels":3,"numRows":3,"collectReel":1,"holdAndWinReels":3,"holdAndWinRows":4,"holdAndWinRespins":3,"holdAndWinMaxExtraCollectors":3,"holdAndWinPhaseWeightTotal":100,"splitCopies":2,"holdAndWinBoostCells":3,"holdAndWinMultiplierCells":3,"holdAndWinSplitCopies":2},"hw":{"phases":[100,100,100,80,70,60,50,40,30,30,30,30],"coins":[[1,601],[2,280],[3,75],[4,25],[5,10],[6,5],[7,2],[8,2]],"newCollector":[[1,800],[0,9200]],"respinUsed":[[1,2],[2,3],[3,5]],"coinValue":[[1,3400],[2,2200],[3,600],[4,200],[5,100],[6,20],[7,20],[8,50],[10,150],[25,34],[50,13],[100,7]],"variant":[[0,55],[1,15],[2,15],[3,15]],"splitSpin":[[0,50],[1,50]],"boostSteps":[[1,50],[2,30],[3,15],[4,5]],"multiplier":[[2,60],[3,35],[4,5]],"ladder":[1,2,3,4,5,6,7,8,10,25,50,100]},"ref":{"lines":0.2455724453316334,"cash":0.07807765543742559,"bonus":0.11278925015170325,"trigger":0.08529491770475064,"base":0.5217342686255129,"feature":0.4362657313744871,"total":0.958,"hw":{"standard":22.364572793539164,"boost":33.56682755887441,"multi":34.52530925002608,"split":33.546859190308744,"avg":27.546364436327927,"target":33.98148470585063,"rtp":0.3486881574218724},"version":"0.0.6","multi":0.04072285558108865,"split":0.03324314741313359,"boost":0.03882324715748102,"oneSide":0.03797468354430379,"trigHit":0.012658227848101264}};
-/* ===== Maths engine: pure, no DOM. Data from LightningLemon Maths v0-0-6.xlsx (Sim Data tab) ===== */
+const MATHS={"strips":{"RS1":[["LP1","LP2","LP1","HP1","HP1","LP4","LP4","LP1","LP3","LP1","HP1","HP1","HP1","LP2","HP2","LP4","WILD","HP5","HP4","WILD","LP4","LP4","HP2","LP2","LP1","LP3","LP1","HP3","HP3","HP1","LP4","HP1","HP2","LP2","LP1","LP3","HP4","LP2","LP1","LP3","LP1","LP2","LP1","LP3","LP1","HP4","HP1","LP2","HP3","HP2","LP2","LP1","LP3","LP1","LP2","LP1","LP3","LP1","LP2","LP1","LP3","LP1","LP2","LP1","LP3"],["HP5","WILD","LP3","LP1","LP1","HP3","LP1","LP4","LP2","LP2","HP3","COLLECT","LP3","LP1","LP4","LP2","HP1","LP1","COLLECT","LP1","LP3","LP1","LP3","HP5","LP3","LP1","LP4","LP4","HP4","LP2","LP2","LP2","LP2","LP2","COLLECT","HP1","LP3","LP1","LP3","LP1","LP4","LP2","HP3","LP4","COLLECT","LP1","WILD","HP4","LP2","LP1","LP3","HP2","HP2","COLLECT","LP2","HP1","LP1","HP2","COLLECT","LP3","LP1","LP4","LP4","LP2","LP1"],["LP1","HP1","LP2","LP4","LP1","LP1","HP1","LP2","LP1","LP1","HP1","LP2","LP2","LP1","LP1","HP1","LP2","LP4","LP1","LP1","HP1","LP2","LP3","LP3","LP3","LP3","LP3","LP3","LP2","LP4","LP1","LP1","LP3","LP2","LP2","LP1","HP2","HP3","WILD","HP2","HP5","LP1","LP1","HP3","HP4","HP3","WILD","HP2","HP4","HP1","LP3","LP2","LP4","LP1","LP1","LP4","LP4","LP4","LP1","LP1","HP1","LP2","LP2","LP4","LP1"]],"RS2":[["LP1","LP2","LP1","LP2","LP1","LP4","LP1","LP2","LP1","LP2","LP1","LP2","LP1","LP2","LP1","PRIZE","PRIZE","PRIZE","WILD","HP4","HP3","HP5","PRIZE","WILD","LP4","PRIZE","LP1","PRIZE","LP1","LP3","HP2","LP1","PRIZE","LP1","LP3","LP1","LP2","LP1","LP2","LP1","LP2","LP1","LP2","LP1","PRIZE","PRIZE","PRIZE","LP1","HP1","LP1","LP3","LP3","LP4","LP4","LP1","LP3","LP3","LP4","LP4","LP1","LP3"],["LP3","LP3","HP1","LP1","LP4","LP2","LP3","LP3","HP2","WILD","HP2","LP1","LP2","HP3","LP1","HP1","LP2","LP3","HP2","WILD","LP1","LP1","LP4","LP2","LP3","LP3","LP1","HP4","LP2","HP1","LP1","LP4","LP2","HP2","LP2","LP1","LP4","LP2","LP1","LP1","HP5","LP1","LP4","LP2","LP1","LP4","LP2"],["HP4","LP4","LP1","LP1","LP3","LP2","LP2","LP4","LP1","LP1","LP3","PRIZE","PRIZE","PRIZE","LP1","LP1","HP3","LP2","WILD","PRIZE","PRIZE","LP1","PRIZE","HP5","LP2","LP2","LP1","WILD","LP3","LP2","LP2","LP4","LP1","LP1","LP3","LP2","LP2","LP4","LP1","LP1","LP3","LP2","PRIZE","PRIZE","PRIZE","LP1","LP1","LP3","LP2","LP1","LP1","LP3","LP2","HP2","LP1","PRIZE","LP2","LP3","LP1","LP1","HP1"]],"RS3":[["PRIZE","PRIZE","PRIZE","HP3","LP1","PRIZE","HP1","LP2","PRIZE","PRIZE","LP1","PRIZE","PRIZE","PRIZE","LP2","LP2","PRIZE","PRIZE","HP3","LP1","PRIZE","LP4","LP1","PRIZE","LP2","LP3"],["LP1","COLLECT","HP1","LP3","COLLECT","LP1","HP5","COLLECT","LP3","LP4","COLLECT","LP4","LP1","COLLECT","LP2","LP4","COLLECT","LP4","LP3","COLLECT","LP2","LP1","COLLECT","HP1","HP1","COLLECT","HP4","HP1","COLLECT","LP2","LP2","COLLECT","LP1","HP3","COLLECT","LP3","LP2","COLLECT","HP2","LP1","COLLECT","LP1","LP2","COLLECT","HP2","LP3","COLLECT","LP4","HP4","COLLECT","HP2"],["PRIZE","PRIZE","PRIZE","HP3","LP1","PRIZE","HP1","LP2","PRIZE","PRIZE","LP1","PRIZE","PRIZE","PRIZE","LP2","LP2","PRIZE","PRIZE","HP3","LP1","PRIZE","LP4","LP1","PRIZE","LP2","LP3"]],"RS4":[["PRIZE","PRIZE","PRIZE","HP3","LP1","PRIZE","HP1","LP2","PRIZE","PRIZE","LP1","PRIZE","PRIZE","PRIZE","LP2","LP2","PRIZE","PRIZE","HP3","LP1","PRIZE","LP4","LP1","PRIZE","LP2","LP3"],["LP1","COLLECT","HP1","LP3","COLLECT","LP1","HP5","COLLECT","LP3","LP4","COLLECT","LP4","LP1","COLLECT","LP2","LP4","COLLECT","LP4","LP3","COLLECT","LP2","LP1","COLLECT","HP1","HP1","COLLECT","HP4","HP1","COLLECT","LP2","LP2","COLLECT","LP1","HP3","COLLECT","LP3","LP2","COLLECT","HP2","LP1","COLLECT","LP1","LP2","COLLECT","HP2","LP3","COLLECT","LP4","HP4","COLLECT","HP2"],["HP1","HP2","LP1","LP2","LP2","HP2","HP4","LP1","HP2","LP1","LP1","HP1","LP3","HP1","LP1","LP2","WILD","LP2","LP3","HP4","HP4","LP4","LP1","HP2","HP1","LP4","LP4","LP4","LP4","LP1","LP1","HP2","HP2","HP2","HP2","HP2","HP1","LP4","LP4","LP3","LP3","LP2","LP2","LP1","LP1","HP5","HP5","HP4","HP3","HP3","HP3","HP2","HP1","HP1","LP4","LP3","LP3","LP1","LP1","LP1","LP1","LP2","LP3","LP3","HP3"]],"RS5":[["HP4","LP4","LP4","LP1","LP4","LP2","LP1","LP4","LP1","LP4","HP2","HP1","LP1","LP1","LP4","LP3","LP2","LP2","LP1","LP1","HP1","HP1","LP2","LP1","LP1","HP5","LP3","HP1","LP1","LP4","HP4","LP4","HP1","HP1","HP2","HP4","HP4","LP1","LP1","LP2","LP2","LP3","LP3","LP4","HP1","HP1","HP1","HP1","HP2","HP2","HP2","HP2","HP2","HP3","WILD","HP3","HP2","HP2","HP1","LP4","LP3","LP3","LP2","LP2","LP1"],["LP1","COLLECT","HP1","LP3","COLLECT","LP1","HP5","COLLECT","LP3","LP4","COLLECT","LP4","LP1","COLLECT","LP2","LP4","COLLECT","LP4","LP3","COLLECT","LP2","LP1","COLLECT","HP1","HP1","COLLECT","HP4","HP1","COLLECT","LP2","LP2","COLLECT","LP1","HP3","COLLECT","LP3","LP2","COLLECT","HP2","LP1","COLLECT","LP1","LP2","COLLECT","HP2","LP3","COLLECT","LP4","HP4","COLLECT","HP2"],["PRIZE","PRIZE","PRIZE","HP3","LP1","PRIZE","HP1","LP2","PRIZE","PRIZE","LP1","PRIZE","PRIZE","PRIZE","LP2","LP2","PRIZE","PRIZE","HP3","LP1","PRIZE","LP4","LP1","PRIZE","LP2","LP3"]]},"weights":{"RS1":5000,"RS2":7000,"RS3":120,"RS4":240,"RS5":240},"pay":{"WILD":500,"HP5":250,"HP4":100,"HP3":75,"HP2":50,"HP1":25,"LP4":20,"LP3":15,"LP2":10,"LP1":5},"lines":[[1,1,1],[0,0,0],[2,2,2],[0,1,2],[2,1,0]],"coins":[[1,3400],[2,2200],[3,600],[4,200],[5,100],[6,20],[7,20],[8,50],[10,150],[25,34],[50,13],[100,7]],"ladder":[1,2,3,4,5,6,7,8,10,25,50,100],"collectBonus":{"1":[[0,900],[1,200],[2,200],[4,200]],"2":[[0,600],[1,100],[2,100],[4,100],[3,100],[5,100],[6,100]],"3":[[0,525],[1,50],[2,50],[4,50],[3,75],[5,75],[6,75],[7,150]]},"collectTargets":{"1_1":[100,0,0],"1_2":[50,50,0],"1_3":[30,35,35],"2_1":[100,0,0],"2_2":[50,50,0],"2_3":[30,35,35],"3_2":[50,50,0],"3_3":[30,35,35],"5_2":[50,50,0],"5_3":[30,35,35],"6_2":[50,50,0],"6_3":[30,35,35],"7_3":[30,35,35]},"multis":[[2,60],[3,35],[4,5]],"boosts":[[1,50],[2,30],[3,15],[4,5]],"jackpotNames":{"10":"MINI","25":"MINOR","50":"MAJOR","100":"MEGA"},"ints":{"numReels":3,"numRows":3,"collectReel":1,"holdAndWinReels":3,"holdAndWinRows":4,"holdAndWinRespins":3,"holdAndWinMaxExtraCollectors":3,"holdAndWinPhaseWeightTotal":100,"splitCopies":2,"holdAndWinBoostCells":3,"holdAndWinMultiplierCells":3,"holdAndWinSplitCopies":2},"hw":{"phases":[100,100,100,80,70,60,50,40,30,30,30,30],"coins":[[1,601],[2,280],[3,75],[4,25],[5,10],[6,5],[7,2],[8,2]],"newCollector":[[1,800],[0,9200]],"respinUsed":[[1,2],[2,3],[3,5]],"coinValue":[[1,3400],[2,2200],[3,600],[4,200],[5,100],[6,20],[7,20],[8,50],[10,150],[25,34],[50,13],[100,7]],"variant":[[0,55],[1,15],[2,15],[3,15]],"splitSpin":[[0,50],[1,50]],"boostSteps":[[1,50],[2,30],[3,15],[4,5]],"multiplier":[[2,60],[3,35],[4,5]],"ladder":[1,2,3,4,5,6,7,8,10,25,50,100]},"ref":{"lines":0.24626,"cash":0.06911,"bonus":0.18389,"trigger":0.06417,"base":0.56343,"feature":0.39457,"total":0.958,"hw":{"standard":22.364572793539164,"boost":33.56682755887441,"multi":34.52530925002608,"split":33.546859190308744,"avg":27.546364436327927,"target":41.43,"rtp":0.2623},"version":"0.0.7","boost":0.0271,"multi":0.0283,"split":0.0249,"bm":0.0284,"bs":0.0252,"ms":0.0262,"bms":0.0238,"oneSide":0.0380952380952381,"trigHit":0.009523809523809525}};
+/* ===== Maths engine: pure, no DOM. Data from LightningLemon Maths v0-0-7.xlsx (Sim Data tab) ===== */
 const Engine = (() => {
   const M = MATHS;                       // injected at build time
   const COIN_BET = 10;                   // minBet: one coin of a line pay is 1/10 of the total bet
@@ -338,7 +338,10 @@ const Engine = (() => {
   const SET_TOTAL = SETS.reduce((a,k) => a + M.weights[k], 0);
   const COIN_TOTAL = M.coins.reduce((a,c) => a + c[1], 0);
   const AVG_COIN = M.coins.reduce((a,c) => a + c[0]*c[1], 0) / COIN_TOTAL;
-  const MOD_WEIGHTS = M.mods;            // collectModifierPrizes1..3, by number of prizes in view
+  const COLLECT_BONUS = { none: 0, boost: 1, multiplier: 2, split: 4 };
+  const BONUS_NAMES = ['none','boost','multiplier','boost+multiplier','split','boost+split','multiplier+split','boost+multiplier+split'];
+  const BONUS_WEIGHTS = M.collectBonus;  // collectBonus1..3 bitmask weights by number of prizes in view
+  const TARGET_WEIGHTS = M.collectTargets;
   const MULTIS = M.multis, BOOSTS = M.boosts, LADDER = M.ladder, SPLIT_COPIES = M.ints.splitCopies;
   const JP_NAMES = M.jackpotNames;       // 10/25/50/100 are the MINI/MINOR/MAJOR/MEGA values
   const HW = M.hw, HW_ROWS = M.ints.holdAndWinRows, HW_REELS = M.ints.holdAndWinReels, COLLECT_REEL = M.ints.collectReel;
@@ -362,6 +365,20 @@ const Engine = (() => {
     let t = 0; for (const e of list) t += e[wi];
     let r = rng(t); for (const e of list) { r -= e[wi]; if (r < 0) return e; }
     throw new Error('pick');
+  }
+  function pickTargetCount(rng, weights) {
+    const total = weights.reduce((a, w) => a + w, 0);
+    if (total <= 0) throw new Error('collectTargets total weight <= 0');
+    let r = rng(total);
+    for (let i = 0; i < weights.length; i++) { r -= weights[i]; if (r < 0) return i + 1; }
+    throw new Error('pickTargetCount');
+  }
+  function shuffle(rng, arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = rng(i + 1);
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
   }
   function chooseSet(rng) {
     let r = rng(SET_TOTAL); for (const k of SETS) { r -= M.weights[k]; if (r < 0) return k; }
@@ -389,7 +406,7 @@ const Engine = (() => {
     return M.strips[set].map((s, r) => [0,1,2].map(k => s[(stops[r] + k) % s.length]));
   }
 
-  /* One complete base-game outcome. All win figures are x total bet. */
+  /* One complete base-game outcome (v0-0-7). All win figures are x total bet. */
   function spin(rng) {
     const set = chooseSet(rng);
     const stops = M.strips[set].map(s => rng(s.length));
@@ -397,23 +414,43 @@ const Engine = (() => {
     const lines = evalLines(grid);
     const prizes = [];
     for (const reel of [0,2]) for (let row = 0; row < 3; row++)
-      if (grid[reel][row] === 'PRIZE') prizes.push({ reel, row });
+      if (grid[reel][row] === 'PRIZE') prizes.push({ reel, row, boosted: false, multiplied: false });
     const collectRow = grid[1].indexOf('COLLECT');
     const n1 = prizes.some(p => p.reel === 0), n3 = prizes.some(p => p.reel === 2);
     const out = { set, stops, grid, lines, lineX: lines.coins / COIN_BET, prizes, collectRow,
-      bonus: false, modifier: 'none', multi: 1, steps: 0, splitCopies: 1, collectX: 0, featureX: 0, feature: null };
+      hwTrigger: false, collectType: 'none', bonusMask: 0, bonus: 'none', multi: 1, steps: 0, splitCopies: 1, collectX: 0, featureX: 0, feature: null };
     if (collectRow >= 0 && prizes.length) {
       for (const p of prizes) { p.value = pick(rng, M.coins, 1)[0]; p.final = p.value; }
-      out.bonus = n1 && n3;
-      if (!out.bonus) out.modifier = pick(rng, MOD_WEIGHTS[prizes.length], 1)[0];
-      if (out.modifier === 'multi') {
-        out.multi = pick(rng, MULTIS, 1)[0];
-        for (const p of prizes) p.final = p.value * out.multi;
-      } else if (out.modifier === 'boost') {
-        out.steps = pick(rng, BOOSTS, 1)[0];                       // one n per collect, applied to every prize
-        for (const p of prizes) p.final = boosted(p.value, out.steps);
-      } else if (out.modifier === 'split') {
-        out.splitCopies = SPLIT_COPIES;                            // every prize in view pays twice
+      if (n1 && n3) {
+        out.hwTrigger = true;
+        out.collectType = 'holdAndWinTrigger';
+      } else {
+        const mask = pick(rng, BONUS_WEIGHTS[prizes.length], 1)[0];
+        out.bonusMask = mask;
+        out.bonus = BONUS_NAMES[mask];
+        out.collectType = mask === 0 ? 'standard' : 'bonus';
+        if (mask & (COLLECT_BONUS.boost | COLLECT_BONUS.multiplier)) {
+          const tw = TARGET_WEIGHTS[`${mask}_${prizes.length}`];
+          if (!tw) throw new Error(`Missing collectTargets for ${mask}_${prizes.length}`);
+          const t = Math.min(prizes.length, pickTargetCount(rng, tw));
+          const idxs = shuffle(rng, prizes.map((_, i) => i)).slice(0, t);
+          for (const idx of idxs) {
+            prizes[idx].boosted = !!(mask & COLLECT_BONUS.boost);
+            prizes[idx].multiplied = !!(mask & COLLECT_BONUS.multiplier);
+          }
+        }
+        // Apply in fixed order: BOOST -> MULTI -> SPLIT
+        if (mask & COLLECT_BONUS.boost) {
+          out.steps = pick(rng, BOOSTS, 1)[0];
+          for (const p of prizes) if (p.boosted) p.final = boosted(p.value, out.steps);
+        }
+        if (mask & COLLECT_BONUS.multiplier) {
+          out.multi = pick(rng, MULTIS, 1)[0];
+          for (const p of prizes) if (p.multiplied) p.final = p.final * out.multi;
+        }
+        if (mask & COLLECT_BONUS.split) {
+          out.splitCopies = SPLIT_COPIES;
+        }
       }
       out.collectX = prizes.reduce((a,p) => a + p.final, 0) * out.splitCopies;
     }
@@ -471,19 +508,25 @@ const Engine = (() => {
 
   /* A complete round: base spin, and the feature if it triggered. */
   function complete(o, rng, forcedVariant) {
-    if (o.bonus && !o.feature) { o.feature = feature(o, rng, forcedVariant); o.featureX = o.feature.featureX; }
+    if (o.hwTrigger && !o.feature) { o.feature = feature(o, rng, forcedVariant); o.featureX = o.feature.featureX; }
     o.totalX = o.lineX + o.collectX + o.featureX;
     return o;
   }
   const play = (rng, forcedVariant) => complete(spin(rng), rng, forcedVariant);
 
-  /* Exact base-game RTP by full enumeration of every reel stop combination. The feature is not included. */
+  /* Exact base-game RTP by full enumeration of every reel stop combination (v0-0-7). The feature is not included. */
   function exact() {
-    const R = { lines: 0, std: 0, multi: 0, boost: 0, split: 0, trigger: 0, pCollect: 0, pBonus: 0, hit: 0 };
+    const R = { lines: 0, std: 0, boost: 0, multi: 0, split: 0, bm: 0, bs: 0, ms: 0, bms: 0, bonusTotal: 0, trigger: 0, pCollect: 0, pBonusCollect: 0, pStdCollect: 0, pBonus: 0, hit: 0 };
     const mean = (l, wi) => l.reduce((a,e) => a + e[0]*e[wi], 0) / l.reduce((a,e) => a + e[wi], 0);
     const eMulti = mean(MULTIS,1);
     const eBoosted = M.coins.reduce((s,c) => s + c[1] * BOOSTS.reduce((t,b) => t + b[1] * boosted(c[0], b[0]), 0), 0)
       / COIN_TOTAL / BOOSTS.reduce((s,b) => s + b[1], 0);
+    const meanTargets = (mask, n) => {
+      const tw = TARGET_WEIGHTS[`${mask}_${n}`];
+      const tot = tw.reduce((a,w) => a + w, 0);
+      return tw.reduce((a,w,i) => a + (i + 1) * w, 0) / tot;
+    };
+    const keyByMask = { 0: 'std', 1: 'boost', 2: 'multi', 3: 'bm', 4: 'split', 5: 'bs', 6: 'ms', 7: 'bms' };
     for (const set of SETS) {
       const st = M.strips[set];
       const win = st.map(s => s.map((_, i) => [0,1,2].map(k => s[(i+k) % s.length])));
@@ -498,20 +541,32 @@ const Engine = (() => {
         if (!b.col || !n) continue;
         if (a.n && c.n) { R.pBonus += p; R.trigger += p * n * AVG_COIN; continue; }
         R.pCollect += p;
-        const w = MOD_WEIGHTS[n], T = w.reduce((s,e) => s + e[1], 0);
-        const q = Object.fromEntries(w.map(e => [e[0], e[1]/T]));
-        R.std   += p * q.none * n * AVG_COIN;
-        R.multi += p * q.multi * n * AVG_COIN * eMulti;
-        R.boost += p * q.boost * n * eBoosted;
-        R.split += p * q.split * n * AVG_COIN * SPLIT_COPIES;
+        const bw = BONUS_WEIGHTS[n], T = bw.reduce((s,e) => s + e[1], 0);
+        for (const [mask, wt] of bw) {
+          if (!wt) continue;
+          const q = wt / T;
+          if (mask === 0) R.pStdCollect += p * q;
+          else R.pBonusCollect += p * q;
+          let expSum;
+          if (mask === 0) expSum = n * AVG_COIN;
+          else if (mask === 4) expSum = n * AVG_COIN * SPLIT_COPIES;
+          else {
+            const eT = meanTargets(mask, n);
+            const hasB = !!(mask & 1), hasM = !!(mask & 2), hasS = !!(mask & 4);
+            const eTarg = hasB && hasM ? eBoosted * eMulti : hasB ? eBoosted : AVG_COIN * eMulti;
+            expSum = (eT * eTarg + (n - eT) * AVG_COIN) * (hasS ? SPLIT_COPIES : 1);
+          }
+          R[keyByMask[mask]] += p * q * expSum;
+        }
       }
     }
-    R.total = R.lines + R.std + R.multi + R.boost + R.split + R.trigger;
+    R.bonusTotal = R.boost + R.multi + R.split + R.bm + R.bs + R.ms + R.bms;
+    R.total = R.lines + R.std + R.bonusTotal + R.trigger;
     return R;
   }
 
-  return { COIN_BET, LINES, MOD_WEIGHTS, MULTIS, BOOSTS, LADDER, JP_NAMES, SPLIT_COPIES, VARIANTS, HW, HW_ROWS, HW_REELS, COLLECT_REEL,
-    boosted, M, spin, feature, complete, play, exact, evalLines, windowAt, cryptoRng, AVG_COIN };
+  return { COIN_BET, LINES, COLLECT_BONUS, BONUS_NAMES, BONUS_WEIGHTS, TARGET_WEIGHTS, MULTIS, BOOSTS, LADDER, JP_NAMES, SPLIT_COPIES, VARIANTS, HW, HW_ROWS, HW_REELS, COLLECT_REEL,
+    boosted, shuffle, M, spin, feature, complete, play, exact, evalLines, windowAt, cryptoRng, AVG_COIN };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 
@@ -607,13 +662,37 @@ function paintCol(r, syms, colours, values = []) {
 }
 const shown = [null,null,null];
 
+/* Return the ordered list of active lemon-god keys for a bonus collect or H&W trigger. */
+function activeGods(o) {
+  if (o.hwTrigger) return KINDS.includes(o.feature?.variant) ? [o.feature.variant] : [];
+  if (o.collectType !== 'bonus') return [];
+  const list = [];
+  if (o.bonusMask & Engine.COLLECT_BONUS.boost) list.push('boost');
+  if (o.bonusMask & Engine.COLLECT_BONUS.multiplier) list.push('multi');
+  if (o.bonusMask & Engine.COLLECT_BONUS.split) list.push('split');
+  return list;
+}
+
 function colourPrizes(o) {
   const c = [[],[],[]];
   for (const p of o.prizes) {
-    p.value ??= randValue();   /* no Collect: the maths draws no value, so this one is display only */ p.colour = randKind(); c[p.reel][p.row] = p.colour; }
-  const need = o.modifier !== 'none' ? o.modifier : o.bonus && KINDS.includes(o.feature.variant) ? o.feature.variant : null;   // a collect modifier, or a Hold & Win bonus type, needs its lemon god in view
-  if (need && !o.prizes.some(p => p.colour === need)) {
-    const p = o.prizes[Math.random()*o.prizes.length|0]; p.colour = need; c[p.reel][p.row] = p.colour;
+    p.value ??= randValue();   /* no Collect: the maths draws no value, so this one is display only */
+    p.colour = randKind();
+    c[p.reel][p.row] = p.colour;
+  }
+  if (o.collectType === 'bonus') {
+    // v0-0-7: relabel collected prizes so every prize shows an involved bonus type and each type appears at least once
+    const types = activeGods(o);
+    const shuffled = Engine.shuffle(rng, o.prizes.slice());
+    shuffled.forEach((p, i) => {
+      p.colour = i < types.length ? types[i] : types[rng(types.length)];
+      c[p.reel][p.row] = p.colour;
+    });
+  } else if (o.hwTrigger && KINDS.includes(o.feature?.variant)) {
+    const need = o.feature.variant;
+    if (!o.prizes.some(p => p.colour === need)) {
+      const p = o.prizes[rng(o.prizes.length)]; p.colour = need; c[p.reel][p.row] = p.colour;
+    }
   }
   return c;
 }
@@ -661,7 +740,7 @@ async function spinReels(o, colours) {
       reels.every(q => q.done) ? res() : requestAnimationFrame(frame);
     })();
   });
-  const awarded = o.bonus ? o.feature.variant : o.modifier !== 'none' ? o.modifier : null;   // the bonus this spin triggers, if any
+  const awarded = new Set(activeGods(o));   // the god(s) this spin triggers, if any
   for (const [r, w, k] of pending) trails.push(feedPot(cell(r,w), k, awarded));   // all reels stopped: now fly to the pots
   function onStop(r) {
     paintCol(r, o.grid[r], colours[r], [0,1,2].map(w => valueAt(o, r, w)));
@@ -723,7 +802,7 @@ async function feedPot(from, k, awarded) {
   if (from.dataset.s === 'PRIZE') await flyIcon(from, k, 1700*COIN_SLOW);      // the icon itself travels to its pot
   else await fly(from, potEl(k).querySelector('.sym'), Art.COL[k], 1500);  // Collect: one trail per pot
   state.pots[k]++;
-  if (awarded && awarded !== k) return;                // a bonus spin: only the triggered god may react (the size catches up on its next feed)
+  if (awarded && awarded.size && !awarded.has(k)) return;                // a bonus spin: only triggered god(s) may react
   syncPot(k);
   const el = potEl(k);
   if (from.dataset.s !== 'PRIZE') return replay(el, 'lit');   // a Collect trail reaches all three: glow only, no growth
@@ -808,17 +887,18 @@ async function splitWave(cells, copies) {
   });
   rings.forEach(e => e.remove());
 }
-/* coins: [{ cell, v: value element, start }]. Boost = one smash per place; Multi = one strike per step up to the multiplier */
+/* coins: [{ cell, v: value element, start, base? }]. start = landed value (for jackpot label), base = pre-strike value (for combo Boost -> Multi). */
 async function strikeCoins(kind, coins, amount, ladder) {
   const cells = coins.map(c => c.cell);
   const first = kind === 'boost' ? 1 : 2;
   for (let n = first; n <= amount; n++) {
     await lightning(cells, kind);
     for (const c of coins) {
-      setCoin(c.v, kind === 'boost' ? Engine.boosted(c.start, n, ladder) : c.start * n, c.start); bump(c.v);
+      const base = c.base ?? c.start;
+      setCoin(c.v, kind === 'boost' ? Engine.boosted(base, n, ladder) : base * n, c.start); bump(c.v);
       c.cell.querySelector('.badge')?.remove(); badge(c.cell, kind === 'boost' ? `BOOST +${n}` : `×${n}`, kind);
     }
-    status(kind === 'boost' ? `Lightning strike ${n} of ${amount}: every boosted prize up one place` : `Lightning: prizes now ×${n}${n < amount ? ` (to ×${amount})` : ''}`);
+    status(kind === 'boost' ? `Lightning strike ${n} of ${amount}: targeted prize${coins.length > 1 ? 's' : ''} up one place` : `Lightning: targeted prize${coins.length > 1 ? 's' : ''} now ×${n}${n < amount ? ` (to ×${amount})` : ''}`);
     await realDelay(520);
   }
 }
@@ -852,27 +932,47 @@ function badge(c, text, kind) {
   const b = document.createElement('div'); b.className = 'badge'; b.textContent = text; b.style.background = Art.COL[kind]; c.appendChild(b);
 }
 
-async function playModifier(o) {
-  const k = o.modifier, pot = potEl(k), col = cell(1, o.collectRow);
-  centerWin(null); status(k === 'split' ? 'SPLIT modifier: Ares sends a wave through every prize' : `${NAMES[k]} modifier: the ${NAMES[k].toLowerCase()} lemon god strikes the Collector`);
+/* Trigger one god's intro burst for a base-game bonus collect (k: 'boost' | 'multi' | 'split'). */
+async function burstGod(k, col) {
+  const pot = potEl(k);
+  centerWin(null);
+  status(k === 'split' ? 'SPLIT bonus: Ares sends a wave through every prize' : `${NAMES[k]} bonus: the ${NAMES[k].toLowerCase()} lemon god strikes`);
   pot.dataset.step = 3; replay(pot, 'burst'); jingle([196,262,330,392,523,784], .1);
   await delay(850);
   if (k !== 'split') await Promise.all([0,1,2].map(i => delay(i*140).then(() => fly(pot.querySelector('.sym'), col, Art.COL[k], 1000))));
   pot.classList.remove('burst');
-  if (k === 'split') await splitWave(o.prizes.map(p => cell(p.reel, p.row)), o.splitCopies);
-  if (k === 'split') { state.pots[k] = 0; syncPot(k); }              // asset resets once used (Boost and Multi: after their strikes)
-  col.classList.add('fire');
-  await delay(800);
 }
 
 const clearOf = o => o.collectRow === 2 ? '35%' : '68%';   // keep the Collector's total readable
 async function playCollect(o) {
   const col = cell(1, o.collectRow); let run = 0; const total = valueEl(col);
   const addToCollector = x => { run += x; setNum(total, fx(run)); bump(total); col.classList.remove('fire'); void col.offsetWidth; col.classList.add('fire'); centerWin(`COLLECT ${fx(run)}`, clearOf(o)); };
-  if (o.modifier !== 'none') await playModifier(o);
-  if (o.modifier === 'multi' || o.modifier === 'boost') {            // one value per spin: all prizes change together
-    await strikeCoins(o.modifier, o.prizes.map(p => ({ cell: cell(p.reel,p.row), v: valueEl(cell(p.reel,p.row)), start: p.value })), o.modifier === 'multi' ? o.multi : o.steps, Engine.LADDER);
-    state.pots[o.modifier] = 0; syncPot(o.modifier);
+  if (o.collectType === 'bonus') {
+    const label = activeGods(o).map(k => NAMES[k]).join(' + ');
+    status(`${label} bonus collect!`);
+    // Fixed v0-0-7 application order: BOOST -> MULTI -> SPLIT
+    if (o.bonusMask & Engine.COLLECT_BONUS.boost) {
+      await burstGod('boost', col);
+      const targets = o.prizes.filter(p => p.boosted).map(p => ({ cell: cell(p.reel,p.row), v: valueEl(cell(p.reel,p.row)), start: p.value, base: p.value }));
+      await strikeCoins('boost', targets, o.steps, Engine.LADDER);
+      state.pots.boost = 0; syncPot('boost');
+    }
+    if (o.bonusMask & Engine.COLLECT_BONUS.multiplier) {
+      await burstGod('multi', col);
+      const targets = o.prizes.filter(p => p.multiplied).map(p => ({
+        cell: cell(p.reel,p.row), v: valueEl(cell(p.reel,p.row)), start: p.value,
+        base: p.boosted ? Engine.boosted(p.value, o.steps) : p.value
+      }));
+      await strikeCoins('multi', targets, o.multi, Engine.LADDER);
+      state.pots.multi = 0; syncPot('multi');
+    }
+    if (o.bonusMask & Engine.COLLECT_BONUS.split) {
+      await burstGod('split', col);
+      await splitWave(o.prizes.map(p => cell(p.reel, p.row)), o.splitCopies);
+      state.pots.split = 0; syncPot('split');
+    }
+    col.classList.add('fire');
+    await delay(650);
   }
   // reel 1 top>bottom, then reel 3: every prize on a reel flies to the Collector in one animation
   for (const reel of [...new Set(o.prizes.map(p => p.reel))]) {
@@ -1078,11 +1178,17 @@ function forcePanel() {
 /* ---------- one spin ---------- */
 const FORCES = {
   'Line win > 2×': o => o.lineX > 2 && !o.collectX,
-  'Any collect': o => o.collectX && !o.bonus && o.modifier === 'none',
-  'Multi': o => o.modifier === 'multi', 'Boost': o => o.modifier === 'boost', 'Split': o => o.modifier === 'split',
+  'Any collect': o => o.collectType === 'standard',
+  'Boost': o => o.bonusMask === 1,
+  'Multi': o => o.bonusMask === 2,
+  'Split': o => o.bonusMask === 4,
+  'Boost + Multi': o => o.bonusMask === 3,
+  'Boost + Split': o => o.bonusMask === 5,
+  'Multi + Split': o => o.bonusMask === 6,
+  'Boost + Multi + Split': o => o.bonusMask === 7,
   'Prizes, no Collect': o => o.collectRow < 0 && o.prizes.length >= 2,
-  'Anticipation miss': o => o.collectRow >= 0 && o.grid[0].includes('PRIZE') && !o.bonus,
-  'Hold & Win: Standard': o => o.bonus, 'Hold & Win: Boost': o => o.bonus, 'Hold & Win: Multi': o => o.bonus, 'Hold & Win: Split': o => o.bonus,
+  'Anticipation miss': o => o.collectRow >= 0 && o.grid[0].includes('PRIZE') && !o.hwTrigger,
+  'Hold & Win: Standard': o => o.hwTrigger, 'Hold & Win: Boost': o => o.hwTrigger, 'Hold & Win: Multi': o => o.hwTrigger, 'Hold & Win: Split': o => o.hwTrigger,
   'Big win (15×+)': o => o.totalX >= 15,
 };
 const FORCE_VARIANT = { 'Hold & Win: Standard': 0, 'Hold & Win: Boost': 1, 'Hold & Win: Multi': 2, 'Hold & Win: Split': 3 };
@@ -1120,19 +1226,19 @@ async function doSpin() {
   const trails = await spinReels(o, colours);
   await Promise.all(trails);
   await showLines(o);
-  if (o.bonus) { if (state.autoRunning) stopAuto(); await bonusTrigger(o, colours); }
+  if (o.hwTrigger) { if (state.autoRunning) stopAuto(); await bonusTrigger(o, colours); }
   else if (o.collectX) await playCollect(o);
   const collected = o.collectX + o.featureX;
   if (collected && o.lineX) summary(o.totalX);
-  else if (collected) centerWin(`${o.bonus ? 'HOLD & WIN' : 'COLLECT'} ${fx(collected)}`, clearOf(o));
-  if (!o.bonus) await bigWin(o.totalX);     // the feature already ends on its own total screen
+  else if (collected) centerWin(`${o.hwTrigger ? 'HOLD & WIN' : 'COLLECT'} ${fx(collected)}`, clearOf(o));
+  if (!o.hwTrigger) await bigWin(o.totalX);     // the feature already ends on its own total screen
   if (o.totalX >= 15) summary(o.totalX);
   const payout = Math.round(o.totalX * BET);
   state.lastWin = payout; state.balance += payout;
-  if (o.totalX) status(`Win ${fx(o.totalX)}` + (o.lineX && collected ? ` (lines ${fx(o.lineX)} + ${o.bonus ? 'Hold & Win' : 'collect'} ${fx(collected)})` : collected ? (o.bonus ? ' Hold & Win' : ' collect') : ' lines'));
+  if (o.totalX) status(`Win ${fx(o.totalX)}` + (o.lineX && collected ? ` (lines ${fx(o.lineX)} + ${o.hwTrigger ? 'Hold & Win' : 'collect'} ${fx(collected)})` : collected ? (o.hwTrigger ? ' Hold & Win' : ' collect') : ' lines'));
   else status(o.collectRow >= 0 ? 'Collector landed with nothing to collect' : 'No win');
   if (!forced) { const s = state.stats; s.spins++; s.staked += BET; s.lines += o.lineX*BET; s.collect += o.collectX*BET; s.feature += o.featureX*BET;
-    if (o.totalX) s.hits++; if (o.collectX) s.collects++; if (o.modifier !== 'none') s.mods++; if (o.bonus) s.bonus++; s.best = Math.max(s.best, o.totalX); }
+    if (o.totalX) s.hits++; if (o.collectX) s.collects++; if (o.collectType === 'bonus') s.mods++; if (o.hwTrigger) s.bonus++; s.best = Math.max(s.best, o.totalX); }
   state.busy = false; refreshHud();
   return true;
 }
@@ -1203,7 +1309,7 @@ function paytable() {
   <div class="pt">${Object.keys(SYMNAME).map(s => `<div>${Art.S[s]}<span>${SYMNAME[s]}<br><b>${formatMoney(P[s]/10*BET)}</b> · ${fx(P[s]/10)}</span></div>`).join('')}</div>
   <h3>5 win lines</h3><div class="linepics">${Engine.LINES.map(l => `<div>${[0,1,2].map(row => [0,1,2].map(r => `<i class="${l[r]===row?'on':''}"></i>`).join('')).join('')}</div>`).join('')}</div>
   <h3>Instant Prizes and Collect</h3><div class="linepics">${SHOW.map(k => `<span class="icon">${Art.S['PRIZE_'+k]}</span>`).join('')}</div><p>The purple, blue and green lemon coins are the Instant Prizes. They land on reels 1 and 3 and Collect on reel 2. Each shows its coin value as it lands; it is paid when collected. Values: ${L.map(x => jpName(x) ? jpName(x) + ' ' + x + '×' : x + '×').join(', ')}.</p>
-  <h3>Modifiers</h3><p>A collect from one side can be struck by one modifier. One boost or multiplier is drawn per spin and applies to every prize.<br><b style="color:var(--blue)">Multi</b>: ${Engine.MULTIS.map(m => '×'+m[0]).join(', ')} on every prize.<br><b style="color:var(--green)">Split</b>: every prize in view splits in two and is collected twice.<br><b style="color:var(--purple)">Boost</b>: every prize climbs ${Engine.BOOSTS[0][0]} to ${Engine.BOOSTS.at(-1)[0]} places up the value list.</p>
+  <h3>Bonus Collects</h3><p>A one-side collect can trigger Boost, Multi, Split, or a combination (Boost+Multi, Boost+Split, Multi+Split, or all three). Boost and Multi share a randomly targeted subset of 1 to 3 prizes and apply in order: Boost, then Multi, then Split.<br><b style="color:var(--purple)">Boost</b>: targeted prizes climb ${Engine.BOOSTS[0][0]} to ${Engine.BOOSTS.at(-1)[0]} places up the value list.<br><b style="color:var(--blue)">Multi</b>: targeted prizes are multiplied by ${Engine.MULTIS.map(m => '×'+m[0]).join(', ')}.<br><b style="color:var(--green)">Split</b>: every prize in view splits in two and is collected twice.</p>
   <h3>Hold &amp; Win</h3><p>Prizes on reels 1 and 3 with a Collect trigger the bonus: a 3 × 4 grid, 3 respins that reset whenever a prize lands. Prizes land on reels 1 and 3; every Collector on reel 2 collects them. A new Collector can land (up to 4).<br>One of four versions is chosen when it starts:<br>
   <b style="color:var(--gold)">Standard</b> ${(vw.standard*100).toFixed(0)}% · <b style="color:var(--purple)">Boost</b> ${(vw.boost*100).toFixed(0)}% · <b style="color:var(--blue)">Multi</b> ${(vw.multi*100).toFixed(0)}% · <b style="color:var(--green)">Split</b> ${(vw.split*100).toFixed(0)}%<br>
   <b>Boost</b>: ${Engine.M.ints.holdAndWinBoostCells} of the 8 prize cells are marked. A prize landing on one climbs ${W.boostSteps[0][0]} to ${W.boostSteps.at(-1)[0]} places up the value list. <b>Multi</b>: ${Engine.M.ints.holdAndWinMultiplierCells} marked cells; a prize landing on one is multiplied by ${W.multiplier.map(m => '×' + m[0]).join(', ')}. One boost or multiplier is drawn per spin and applies to every prize that lands on a mark. A used mark moves to a new cell. <b>Split</b>: each time prizes land, a 1 in 2 chance every prize pays twice.</p>
@@ -1214,16 +1320,27 @@ const pc = x => (x*100).toFixed(3) + '%';
 let exactCache = null;
 function mathsPanel() {
   const E = exactCache ||= Engine.exact(), s = state.stats, R = Engine.M.ref;
-  const rows = [['Line wins','lines',R.lines],['Standard collect','std',R.cash],['Multi collect','multi',R.multi],['Split collect','split',R.split],['Boost collect','boost',R.boost],['Hold & Win trigger prizes','trigger',R.trigger]];
-  popup(`<h2>Maths &amp; test panel</h2><h3>Exact base-game RTP (full enumeration)</h3>
+  const rows = [
+    ['Line wins','lines',R.lines],
+    ['Standard collect','std',R.cash],
+    ['Boost collect','boost',R.boost],
+    ['Multi collect','multi',R.multi],
+    ['Split collect','split',R.split],
+    ['Boost + Multi','bm',R.bm],
+    ['Boost + Split','bs',R.bs],
+    ['Multi + Split','ms',R.ms],
+    ['Boost + Multi + Split','bms',R.bms],
+    ['Bonus collect total','bonusTotal',R.bonus],
+    ['Hold & Win trigger prizes','trigger',R.trigger],
+  ];
+  popup(`<h2>Maths &amp; test panel</h2><h3>Exact base-game RTP (full enumeration · v0-0-7)</h3>
   <table><tr><th></th><th>This build</th><th>Workbook</th></tr>${rows.map(r => `<tr><td>${r[0]}</td><td>${pc(E[r[1]])}</td><td>${r[2] != null ? pc(r[2]) : ''}</td></tr>`).join('')}
-  <tr><td>Multi + Split + Boost</td><td>${pc(E.multi + E.split + E.boost)}</td><td>${pc(R.bonus)}</td></tr>
   <tr><th>Base game total</th><th>${pc(E.total)}</th><th>${pc(R.base)}</th></tr>
   <tr><td>Hit rate (any paid win)</td><td>1 in ${(1/E.hit).toFixed(2)}</td><td></td></tr><tr><td>One-side collect hit rate</td><td>1 in ${(1/E.pCollect).toFixed(2)}</td><td>1 in ${(1/R.oneSide).toFixed(2)}</td></tr><tr><td>Hold &amp; Win hit rate (trigger)</td><td>1 in ${(1/E.pBonus).toFixed(2)}</td><td>1 in ${(1/R.trigHit).toFixed(2)}</td></tr></table>
   <h3>Hold &amp; Win, average feature win (× bet)</h3><table id="hwtab"><tr><th></th><th>Simulated</th><th>Workbook</th></tr>
   ${Engine.VARIANTS.map((n,i) => `<tr><td>${VARNAME[n]}</td><td id="hw${i}">–</td><td>${[R.hw.standard,R.hw.boost,R.hw.multi,R.hw.split][i].toFixed(3)}</td></tr>`).join('')}
   <tr><th>Weighted average</th><th id="hwavg">–</th><th>${R.hw.avg.toFixed(3)}</th></tr></table>
-  <p style="font-size:12px">Workbook totals: base game ${pc(R.base)} + Hold &amp; Win ${pc(R.hw.rtp)} = ${pc(R.base + R.hw.rtp)}. The target is ${pc(R.total)}, so the feature is ${pc(R.feature - R.hw.rtp)} short in v0-0-6.</p>
+  <p style="font-size:12px">Workbook totals (v0-0-7): base game ${pc(R.base)} + Hold &amp; Win ${pc(R.hw.rtp)} = ${pc(R.base + R.hw.rtp)}. The target is ${pc(R.total)}, so the feature is ${pc(R.feature - R.hw.rtp)} short in v0-0-7.</p>
   <div class="btns"><button id="simhw">Run 200,000 features per version</button></div>
   <h3>Simulate the whole game</h3><div class="btns"><button id="sim">Run 2,000,000 spins</button></div><p id="simout"></p>
   <h3>This session</h3><table><tr><td>Spins</td><td>${fmt(s.spins)}</td></tr><tr><td>RTP (lines / collect / Hold &amp; Win)</td><td>${s.staked ? pc((s.lines+s.collect+s.feature)/s.staked) + ' (' + pc(s.lines/s.staked) + ' / ' + pc(s.collect/s.staked) + ' / ' + pc(s.feature/s.staked) + ')' : 'no spins yet'}</td></tr>
