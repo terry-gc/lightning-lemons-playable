@@ -70,8 +70,11 @@ body.hw .cell>.sym{position:relative;z-index:1}
 .val{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);font:900 clamp(20px,6vw,30px)/1 system-ui;color:#fff;text-shadow:0 0 4px #000,0 2px 0 #000,0 0 12px #000;white-space:nowrap;font-variant-numeric:tabular-nums;z-index:3}
 .val.bump{animation:bump .6s}
 @keyframes bump{50%{transform:translate(-50%,-50%) scale(1.5);color:var(--lemon)}}
-.badge{position:absolute;top:-2px;left:50%;transform:translateX(-50%);padding:2px 9px;border-radius:20px;font:900 13px system-ui;color:#120a26;white-space:nowrap;z-index:4;animation:land2 .5s}
-@keyframes land2{from{transform:translateX(-50%) scale(3);opacity:0}}
+.badges{position:absolute;top:1px;left:2px;right:2px;display:flex;justify-content:center;align-items:center;gap:3px;z-index:4;pointer-events:none}
+.badge{padding:2px 9px;border-radius:20px;font:900 13px/1.15 system-ui;color:#120a26;white-space:nowrap;animation:land2 .4s}
+.badges[data-n="2"]{gap:3px}.badges[data-n="2"] .badge{padding:2px 6px;font-size:clamp(9px,2.2cqw,11px)}
+.badges[data-n="3"]{gap:2px}.badges[data-n="3"] .badge{padding:1px 4px;font-size:clamp(7.5px,1.75cqw,9.5px);letter-spacing:-.2px}
+@keyframes land2{from{transform:scale(2);opacity:0}}
 .cell.dim>.sym{opacity:.35}
 .cell.ghost>.sym,.cell.ghost>.val{opacity:.2;filter:grayscale(.6)}
 .frame{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
@@ -896,7 +899,7 @@ async function strikeCoins(kind, coins, amount, ladder) {
     for (const c of coins) {
       const base = c.base ?? c.start;
       setCoin(c.v, kind === 'boost' ? Engine.boosted(base, n, ladder) : base * n, c.start); bump(c.v);
-      c.cell.querySelector('.badge')?.remove(); badge(c.cell, kind === 'boost' ? `BOOST +${n}` : `×${n}`, kind);
+      badge(c.cell, kind === 'boost' ? `BOOST +${n}` : `×${n}`, kind);
     }
     status(kind === 'boost' ? `Lightning strike ${n} of ${amount}: targeted prize${coins.length > 1 ? 's' : ''} up one place` : `Lightning: targeted prize${coins.length > 1 ? 's' : ''} now ×${n}${n < amount ? ` (to ×${amount})` : ''}`);
     await realDelay(520);
@@ -928,8 +931,23 @@ async function showLines(o) {
 
 function valueEl(c) { let v = c.querySelector('.val'); if (!v) { v = document.createElement('div'); v.className = 'val'; c.appendChild(v); } return v; }
 const bump = v => { v.classList.remove('bump'); void v.offsetWidth; v.classList.add('bump'); };
+/* Render or update a bonus badge inside cell `c`, keeping left-to-right application order: boost, multi, split. */
+const BADGE_ORDER = { boost: 0, multi: 1, split: 2 };
 function badge(c, text, kind) {
-  const b = document.createElement('div'); b.className = 'badge'; b.textContent = text; b.style.background = Art.COL[kind]; c.appendChild(b);
+  let bar = c.querySelector('.badges');
+  if (!bar) { bar = document.createElement('div'); bar.className = 'badges'; c.appendChild(bar); }
+  let b = bar.querySelector(`.badge[data-kind="${kind}"]`);
+  if (!b) {
+    b = document.createElement('span');
+    b.className = 'badge';
+    b.dataset.kind = kind;
+    b.style.background = Art.COL[kind];
+    const order = BADGE_ORDER[kind] ?? 9;
+    const before = [...bar.children].find(el => (BADGE_ORDER[el.dataset.kind] ?? 9) > order);
+    if (before) bar.insertBefore(b, before); else bar.appendChild(b);
+  }
+  b.textContent = text;
+  bar.dataset.n = String(bar.children.length);
 }
 
 /* Trigger one god's intro burst for a base-game bonus collect (k: 'boost' | 'multi' | 'split'). */
@@ -1090,7 +1108,7 @@ async function playPhase(ph, f, st) {
   }
   status(`Collecting ${fx(ph.phaseValue)} into ${ph.collectors.length > 1 ? ph.collectors.length + ' Collectors' : 'the Collector'}`);
   await collectPhase(ph, st);
-  $$('.badge').forEach(b => b.remove());
+  $$('.badges,.badge').forEach(b => b.remove());
   await realDelay(1500);                                                      // hold the cleared reels after a winning collection before the next spin
 }
 
@@ -1200,7 +1218,7 @@ function outcome() {
   for (let i = 0; i < 2e6; i++) { const o = Engine.complete(Engine.spin(rng), rng, fv); if (test(o)) return keep({ o, forced: true }); }
   return keep({ o: Engine.play(rng), forced: false });
 }
-function clearWin() { $('.linesvg').innerHTML = ''; centerWin(null); $$('.cell').forEach(c => { c.classList.remove('win','dim','fire'); c.querySelectorAll('.val:not(.coin),.badge').forEach(e => e.remove()); }); }
+function clearWin() { $('.linesvg').innerHTML = ''; centerWin(null); $$('.cell').forEach(c => { c.classList.remove('win','dim','fire'); c.querySelectorAll('.val:not(.coin),.badges,.badge').forEach(e => e.remove()); }); }
 /* ---------- HUD ---------- */
 function refreshHud() {
   $('#bet').textContent = formatMoney(BET);
