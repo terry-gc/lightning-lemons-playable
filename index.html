@@ -202,6 +202,7 @@ body.hw .grid{left:10.75%;right:10.66%;top:8.2%;bottom:10.14%}
 .val.coin,.val.coin.jpcoin{top:50%;padding:0;min-width:0;border:0;background:none;box-shadow:none;border-radius:0;font-size:clamp(22px,6.4vw,34px);text-shadow:none;display:flex;flex-direction:column;align-items:center;gap:2px}
 .val.coin.jpcoin{font-size:clamp(19px,5.4vw,28px)}
 .val.coin img.jpt{display:block;height:.78em;width:auto;max-width:92%;filter:drop-shadow(0 1px 1px #000a)}
+.val.coin.mystery b{font-size:1.35em}
 .val.coin em{font:900 .46em/1 system-ui,sans-serif;font-style:normal;letter-spacing:1px;color:#fff;background:#7a1020;border:1px solid #ffd54a;border-radius:8px;padding:2px 5px}
 .fly.txt .num{font-size:28px}
 #hwtot .num{font-size:20px}
@@ -332,7 +333,7 @@ body.hw[data-hwv=boost] .pot[data-k=boost],body.hw[data-hwv=multi] .pot[data-k=m
 <div class="status" id="status" aria-live="polite">Press SPIN or the space bar</div>
 <div class="meters"><div class="m"><b>BALANCE</b><div class="step"><span id="bal"></span><button id="setbtn" aria-haspopup="menu" aria-expanded="false">SET</button></div></div><div class="m"><b>BET</b><span id="bet"></span></div><div class="m"><b>LAST WIN</b><span id="win"></span></div></div>
 <div class="controls"><button class="tog" id="forcebtn" aria-label="Force a spin outcome">FORCE</button><button class="tog" id="turbo">TURBO</button><button id="spin">SPIN</button><button class="tog" id="auto" aria-haspopup="menu" aria-expanded="false">AUTO</button></div>
-<nav class="panels"><button id="info">PAYTABLE</button><button id="maths">MATHS</button><button id="snd">SOUND</button></nav>
+<nav class="panels"><button id="info">PAYTABLE</button><button id="maths">MATHS</button><button class="tog" id="mystery" aria-pressed="false">MYSTERY 5×+</button><button id="snd">SOUND</button></nav>
 </main>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
 <script>
@@ -615,7 +616,11 @@ const HW_FAST = 2/3;                  // Hold & Win coin collect flights run 50%
 const COIN_SLOW = 1.5;                  // every coin animation takes this many times longer
 const VARNAME = { standard: 'STANDARD', boost: 'BOOST', multi: 'MULTI', split: 'SPLIT' };
 
-const state = { balance: DEFAULT_MULT*BET, balanceUnlimited: false, lastWin: 0, busy: false, turbo: false, sound: true,
+const MYSTERY_MIN = 5, MYSTERY_KEY = 'll_mystery_coins';
+const loadMystery = () => { try { return localStorage.getItem(MYSTERY_KEY) === '1'; } catch { return false; } };
+const saveMystery = on => { try { localStorage.setItem(MYSTERY_KEY, on ? '1' : '0'); } catch {} };
+
+const state = { balance: DEFAULT_MULT*BET, balanceUnlimited: false, lastWin: 0, busy: false, turbo: false, sound: true, mystery: loadMystery(),
   autoRunning: false, autoLeft: 0, autoTotal: 0, autoPreset: 0,
   pots: { multi: 0, split: 0, boost: 0 }, force: null,
   stats: { spins: 0, staked: 0, lines: 0, collect: 0, feature: 0, hits: 0, collects: 0, mods: 0, bonus: 0, best: 0, std: 0, boostV: 0, multiV: 0, splitV: 0 } };
@@ -660,7 +665,10 @@ function randValue() {
   const c = Engine.M.coins; let r = Math.random() * c.reduce((a,e) => a + e[1], 0);
   return (c.find(e => (r -= e[1]) < 0) || c[0])[0];
 }
-const coinHTML = v => `<div class="val coin${jpName(v) ? ' jpcoin' : ''}">${coinText(v)}</div>`;
+const isMystery = v => state.mystery && !document.body.classList.contains('hw') && v >= MYSTERY_MIN;
+const coinHTML = (v, allowMystery = true) => allowMystery && isMystery(v)
+  ? `<div class="val coin mystery">${Art.num('?')}</div>`
+  : `<div class="val coin${jpName(v) ? ' jpcoin' : ''}">${coinText(v)}</div>`;
 const cellHTML = (s, colour, value) => Art.S[symKey(s, colour)] + (s === 'PRIZE' ? coinHTML(value ?? randValue()) : '');
 const cell = (r, w) => $(`.col[data-r="${r}"]`).children[w];
 function paintCol(r, syms, colours, values = []) {
@@ -903,7 +911,8 @@ async function strikeCoins(kind, coins, amount, ladder) {
     await lightning(cells, kind);
     for (const c of coins) {
       const base = c.base ?? c.start;
-      setCoin(c.v, kind === 'boost' ? Engine.boosted(base, n, ladder) : base * n, c.start); bump(c.v);
+      if (!c.v.classList.contains('mystery')) setCoin(c.v, kind === 'boost' ? Engine.boosted(base, n, ladder) : base * n, c.start);
+      bump(c.v);
       badge(c.cell, kind === 'boost' ? `BOOST +${n}` : `×${n}`, kind);
     }
     status(kind === 'boost' ? `Lightning strike ${n} of ${amount}: targeted prize${coins.length > 1 ? 's' : ''} up one place` : `Lightning: targeted prize${coins.length > 1 ? 's' : ''} now ×${n}${n < amount ? ` (to ×${amount})` : ''}`);
@@ -966,6 +975,24 @@ async function burstGod(k, col) {
   pot.classList.remove('burst');
 }
 
+/* Reveal mystery coin(s) in cell `c` by counting up from 1× to `finalVal`; jackpot label shows at reveal end. */
+async function revealMystery(c, finalVal, landedVal) {
+  const els = [...c.querySelectorAll('.val.coin.mystery')];
+  if (!els.length) return;
+  els.forEach(el => el.classList.remove('mystery'));
+  let last = 0;
+  const dur = Math.min(1800, 600 + finalVal * 18);
+  await tween(dur, k => {
+    const cur = Math.max(1, Math.min(finalVal, Math.round(1 + (finalVal - 1) * k)));
+    if (cur === last) return;
+    last = cur;
+    for (const el of els) setNum(el, fx(cur));
+    beep(440 + Math.min(600, cur * 10), .04, 'sine', .03);
+  });
+  for (const el of els) { setCoin(el, finalVal, landedVal); bump(el); }
+  beep(jpName(landedVal) ? 1047 : 880, .14, 'triangle', .07);
+}
+
 const clearOf = o => o.collectRow === 2 ? '35%' : '68%';   // keep the Collector's total readable
 async function playCollect(o) {
   const col = cell(1, o.collectRow); let run = 0; const total = valueEl(col);
@@ -1002,8 +1029,13 @@ async function playCollect(o) {
     const ps = o.prizes.filter(p => p.reel === reel);
     for (const p of ps) {
       const c = cell(p.reel,p.row);
-      c.querySelectorAll('.coin').forEach(bump); beep(990, .07); await delay(450);
-      await delay(300);
+      if (c.querySelector('.val.coin.mystery')) {
+        await revealMystery(c, p.final, p.value);
+        await delay(350);
+      } else {
+        c.querySelectorAll('.coin').forEach(bump); beep(990, .07); await delay(450);
+        await delay(300);
+      }
     }
     await Promise.all(ps.map(p => o.splitCopies > 1 ? flyPair(cell(p.reel,p.row), [col], 1100*COIN_SLOW)      // a split prize pays once for each of its two coins
       : fly(valueEl(cell(p.reel,p.row)), col, '#ffd54a', 1100*COIN_SLOW, fx(p.final))));
@@ -1036,7 +1068,7 @@ function placeCollector(row, total, animate) {
 function setCollector(row, total) { const v = valueEl(cell(1, row)); setNum(v, fx(total)); bump(v); }
 function landCoin(c) {
   const cl = cell(c.reel, c.row), colour = randKind(); clearCell(cl); cl.dataset.s = 'PRIZE';
-  cl.insertAdjacentHTML('beforeend', Art.S['PRIZE_' + colour] + coinHTML(c.start)); cl.classList.add('land'); beep(660, .15, 'sine', .07);
+  cl.insertAdjacentHTML('beforeend', Art.S['PRIZE_' + colour] + coinHTML(c.start, false)); cl.classList.add('land'); beep(660, .15, 'sine', .07);
 }
 const spinCells = () => [...prizeCells(), ...[...$(`.col[data-r="1"]`).children].filter(c => c.dataset.s !== 'COLLECT')];   // reel 2 spins too, except where a Collector is locked
 const STOP_GAP = 75;                  // Hold & Win: ms between one cell stopping and the next
@@ -1254,6 +1286,7 @@ function refreshHud() {
   $('#auto').textContent = auto ? `AUTO ${state.autoLeft}` : 'AUTO ▾'; $('#auto').disabled = locked; $('#auto').setAttribute('aria-pressed', auto);
   $('#setbtn').disabled = state.busy || auto;
   $('#turbo').setAttribute('aria-pressed', state.turbo); $('#snd').textContent = state.sound ? 'SOUND ON' : 'SOUND OFF';
+  $('#mystery').setAttribute('aria-pressed', state.mystery); $('#mystery').textContent = state.mystery ? 'MYSTERY 5×+ ON' : 'MYSTERY 5×+';
 }
 
 /* ---------- one spin: debit at the start, credit only after the whole presentation ---------- */
@@ -1425,6 +1458,7 @@ $('#turbo').onclick = () => { state.turbo = !state.turbo; refreshHud(); };
 $('#auto').onclick = () => state.autoRunning ? stopAuto('Autoplay stopped') : menu?.el.id === 'autoMenu' ? closeMenus() : openAutoMenu();
 $('#setbtn').onclick = () => menu?.el.id === 'setMenu' ? closeMenus() : openSetMenu();
 $('#snd').onclick = () => { state.sound = !state.sound; refreshHud(); };
+$('#mystery').onclick = () => { state.mystery = !state.mystery; saveMystery(state.mystery); refreshHud(); };
 const openPanel = show => { closeMenus(); if (state.autoRunning) stopAuto('Autoplay stopped'); show(); };
 $('#info').onclick = () => openPanel(paytable); $('#maths').onclick = () => openPanel(mathsPanel); $('#forcebtn').onclick = () => openPanel(forcePanel);
 document.addEventListener('pointerdown', e => { if (menu && !menu.el.contains(e.target) && !menu.anchor.contains(e.target)) closeMenus(); }, true);
