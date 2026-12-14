@@ -5,7 +5,8 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:radial-gradient(ellipse at 50% 0%,#2c2f78 0%,#121641 45%,#070920 100%) fixed;color:#eef0ff;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh;display:flex;justify-content:center;overflow-x:hidden}
 body.hw{background:radial-gradient(ellipse at 50% 0%,#5a2378 0%,#2a1250 45%,#0d0624 100%) fixed}
-#forcebtn{color:#ff3b3b}
+#forcebtn,#mystery{color:#ff3b3b}
+#mystery{white-space:normal;line-height:1.15;padding:6px 4px;font-size:clamp(9px,12cqw,12px)}
 #forcebtn:focus,#forcebtn:focus-visible{outline:none;box-shadow:none}
 button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:7px 12px}
 button:hover:not(:disabled){filter:brightness(1.25)}
@@ -273,7 +274,7 @@ body.hw.ending #hwend{grid-area:side;align-self:end;justify-self:stretch;margin:
     grid-template-areas:"meters meters" "banner banner" "logo pots" "jps stage" "side side" "end end" "status status" "panels panels"}
   header{margin:0 .8px 0 -4px}
   .controls{display:grid;grid-template-columns:1fr auto 1fr;gap:12px}
-  #forcebtn{grid-column:1;grid-row:1}
+  #mystery{grid-column:1;grid-row:1}#forcebtn{grid-column:3;grid-row:1}
   .controls #turbo,.controls #spin,.controls #auto{grid-row:2}
   #spin{width:68px;height:68px;font-size:16px}
   .controls .tog{font-size:13px}
@@ -332,8 +333,8 @@ body.hw[data-hwv=boost] .pot[data-k=boost],body.hw[data-hwv=multi] .pot[data-k=m
 <button class="primary" id="hwend">COLLECT</button>
 <div class="status" id="status" aria-live="polite">Press SPIN or the space bar</div>
 <div class="meters"><div class="m"><b>BALANCE</b><div class="step"><span id="bal"></span><button id="setbtn" aria-haspopup="menu" aria-expanded="false">SET</button></div></div><div class="m"><b>BET</b><span id="bet"></span></div><div class="m"><b>LAST WIN</b><span id="win"></span></div></div>
-<div class="controls"><button class="tog" id="forcebtn" aria-label="Force a spin outcome">FORCE</button><button class="tog" id="turbo">TURBO</button><button id="spin">SPIN</button><button class="tog" id="auto" aria-haspopup="menu" aria-expanded="false">AUTO</button></div>
-<nav class="panels"><button id="info">PAYTABLE</button><button id="maths">MATHS</button><button class="tog" id="mystery" aria-pressed="false">MYSTERY 5×+</button><button id="snd">SOUND</button></nav>
+<div class="controls"><button class="tog" id="mystery" aria-pressed="false">MYSTERY 5×+</button><button class="tog" id="forcebtn" aria-label="Force a spin outcome">FORCE</button><button class="tog" id="turbo">TURBO</button><button id="spin">SPIN</button><button class="tog" id="auto" aria-haspopup="menu" aria-expanded="false">AUTO</button></div>
+<nav class="panels"><button id="info">PAYTABLE</button><button id="maths">MATHS</button><button id="snd">SOUND</button></nav>
 </main>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
 <script>
@@ -981,7 +982,7 @@ async function revealMystery(c, finalVal, landedVal) {
   if (!els.length) return;
   els.forEach(el => el.classList.remove('mystery'));
   let last = 0;
-  const dur = Math.min(1800, 600 + finalVal * 18);
+  const dur = Math.min(3600, 1200 + finalVal * 36);
   await tween(dur, k => {
     const cur = Math.max(1, Math.min(finalVal, Math.round(1 + (finalVal - 1) * k)));
     if (cur === last) return;
