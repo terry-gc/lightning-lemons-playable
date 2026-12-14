@@ -154,7 +154,8 @@ td:first-child,th:first-child{text-align:left}
 .frow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;background:#0e1338;border:1px solid var(--line);border-radius:10px;padding:5px 9px}
 .frow b{font-size:12px;letter-spacing:.5px}
 .frow .btns{justify-content:flex-end;gap:4px}
-.frow .btns button{font-size:11px;padding:3px 8px}
+.frow .btns button{font-size:11px;padding:3px 7px}
+.frow .btns button.mysf{border-color:var(--gold);color:var(--gold)}
 .scroll{overflow-x:auto}
 body.big .sheet{border-width:3px;box-shadow:0 0 60px #ffd54a}
 #bigamt{font:900 52px system-ui;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 20px var(--gold)}
@@ -994,6 +995,7 @@ async function revealMystery(c, finalVal, landedVal) {
   beep(jpName(landedVal) ? 1047 : 880, .14, 'triangle', .07);
 }
 
+const COLLECT_STEP_MS = 500;   // real wall-clock 0.5s pause between base collect animation steps
 const clearOf = o => o.collectRow === 2 ? '35%' : '68%';   // keep the Collector's total readable
 async function playCollect(o) {
   const col = cell(1, o.collectRow); let run = 0; const total = valueEl(col);
@@ -1007,6 +1009,7 @@ async function playCollect(o) {
       const targets = o.prizes.filter(p => p.boosted).map(p => ({ cell: cell(p.reel,p.row), v: valueEl(cell(p.reel,p.row)), start: p.value, base: p.value }));
       await strikeCoins('boost', targets, o.steps, Engine.LADDER);
       state.pots.boost = 0; syncPot('boost');
+      await realDelay(COLLECT_STEP_MS);
     }
     if (o.bonusMask & Engine.COLLECT_BONUS.multiplier) {
       await burstGod('multi', col);
@@ -1016,14 +1019,15 @@ async function playCollect(o) {
       }));
       await strikeCoins('multi', targets, o.multi, Engine.LADDER);
       state.pots.multi = 0; syncPot('multi');
+      await realDelay(COLLECT_STEP_MS);
     }
     if (o.bonusMask & Engine.COLLECT_BONUS.split) {
       await burstGod('split', col);
       await splitWave(o.prizes.map(p => cell(p.reel, p.row)), o.splitCopies);
       state.pots.split = 0; syncPot('split');
+      await realDelay(COLLECT_STEP_MS);
     }
     col.classList.add('fire');
-    await delay(650);
   }
   // reel 1 top>bottom, then reel 3: every prize on a reel flies to the Collector in one animation
   for (const reel of [...new Set(o.prizes.map(p => p.reel))]) {
@@ -1032,17 +1036,16 @@ async function playCollect(o) {
       const c = cell(p.reel,p.row);
       if (c.querySelector('.val.coin.mystery')) {
         await revealMystery(c, p.final, p.value);
-        await delay(350);
       } else {
-        c.querySelectorAll('.coin').forEach(bump); beep(990, .07); await delay(450);
-        await delay(300);
+        c.querySelectorAll('.coin').forEach(bump); beep(990, .07);
       }
+      await realDelay(COLLECT_STEP_MS);
     }
     await Promise.all(ps.map(p => o.splitCopies > 1 ? flyPair(cell(p.reel,p.row), [col], 1100*COIN_SLOW)      // a split prize pays once for each of its two coins
       : fly(valueEl(cell(p.reel,p.row)), col, '#ffd54a', 1100*COIN_SLOW, fx(p.final))));
     addToCollector(ps.reduce((a,p) => a + p.final * o.splitCopies, 0)); beep(700 + run*4, .12);
     ps.forEach(p => cell(p.reel,p.row).classList.add('dim'));
-    await delay(550);
+    await realDelay(COLLECT_STEP_MS);
   }
 }
 /* ---------- Hold & Win ---------- */
@@ -1236,22 +1239,27 @@ const COLLECT_FORCE_GROUPS = [
   { label: 'Multi + Split', mask: 6, type: 'bonus', counts: [2, 3], color: '#4fd0c8' },
   { label: 'Boost + Multi + Split', mask: 7, type: 'bonus', counts: [3], color: 'var(--lemon)' },
 ];
-const collectForceKey = (label, n) => `${label} (${n} coin${n > 1 ? 's' : ''})`;
+const collectForceKey = (label, n, mys = false) => `${label} (${n} coin${n > 1 ? 's' : ''}${mys ? ', ?' : ''})`;
 const GENERAL_FORCES = ['Line win > 2×', 'Prizes, no Collect', 'Anticipation miss', 'Big win (15×+)'];
 const HW_FORCES = ['Hold & Win: Standard', 'Hold & Win: Boost', 'Hold & Win: Multi', 'Hold & Win: Split'];
 
 function forcePanel() {
   const collectRows = COLLECT_FORCE_GROUPS.map(g =>
     `<div class="frow"><b style="color:${g.color}">${g.label}</b><div class="btns">${g.counts.map(n =>
-      `<button data-force="${collectForceKey(g.label, n)}">${n} coin${n > 1 ? 's' : ''}</button>`
+      `<button data-force="${collectForceKey(g.label, n)}">${n}</button>`
+    ).join('')}${g.counts.map(n =>
+      `<button class="mysf" data-force="${collectForceKey(g.label, n, true)}" data-mys="1" title="Guarantees ≥1 mystery coin (≥5×)">${n}?</button>`
     ).join('')}</div></div>`
   ).join('');
-  popup(`<h2>Force next spin</h2><p style="font-size:12px">Plays one spin with the chosen outcome. Forced spins are not counted in the session stats.</p>
-  <h3>Base game collects (trigger coins)</h3><div class="frows">${collectRows}</div>
+  popup(`<h2>Force next spin</h2><p style="font-size:12px">Plays one spin with the chosen outcome. Forced spins are not counted in the session stats. Gold <b>?</b> buttons guarantee ≥1 mystery coin (≥5×) and enable Mystery mode.</p>
+  <h3>Base game collects (coins · mystery)</h3><div class="frows">${collectRows}</div>
   <h3>Hold &amp; Win</h3><div class="btns">${HW_FORCES.map(f => `<button data-force="${f}">${f.replace('Hold & Win: ', '')}</button>`).join('')}</div>
   <h3>Other</h3><div class="btns">${GENERAL_FORCES.map(f => `<button data-force="${f}">${f}</button>`).join('')}<button data-force="__last" ${state.lastOutcome ? '' : 'disabled'}>Play last game</button></div>
   <button class="primary" data-close>BACK TO GAME</button>`);
-  $$('[data-force]').forEach(b => b.onclick = () => { state.force = b.dataset.force; closeModal(); doSpin(); });
+  $$('[data-force]').forEach(b => b.onclick = () => {
+    if (b.dataset.mys && !state.mystery) { state.mystery = true; saveMystery(true); refreshHud(); }
+    state.force = b.dataset.force; closeModal(); doSpin();
+  });
 }
 /* ---------- one spin ---------- */
 const FORCES = {
@@ -1264,6 +1272,7 @@ const FORCES = {
 for (const g of COLLECT_FORCE_GROUPS) {
   for (const n of g.counts) {
     FORCES[collectForceKey(g.label, n)] = o => o.collectType === g.type && o.bonusMask === g.mask && o.prizes.length === n;
+    FORCES[collectForceKey(g.label, n, true)] = o => o.collectType === g.type && o.bonusMask === g.mask && o.prizes.length === n && o.prizes.some(p => p.value >= MYSTERY_MIN);
   }
 }
 const FORCE_VARIANT = { 'Hold & Win: Standard': 0, 'Hold & Win: Boost': 1, 'Hold & Win: Multi': 2, 'Hold & Win: Split': 3 };
