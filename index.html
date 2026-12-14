@@ -149,6 +149,11 @@ td:first-child,th:first-child{text-align:left}
 .linepics i{width:12px;height:12px;background:#ffffff1c;border-radius:2px}.linepics i.on{background:var(--gold)}
 .btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .btns button{font-size:12px;padding:5px 9px}
+.frows{display:grid;gap:5px;margin:6px 0;text-align:left}
+.frow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;background:#0e1338;border:1px solid var(--line);border-radius:10px;padding:5px 9px}
+.frow b{font-size:12px;letter-spacing:.5px}
+.frow .btns{justify-content:flex-end;gap:4px}
+.frow .btns button{font-size:11px;padding:3px 8px}
 .scroll{overflow-x:auto}
 body.big .sheet{border-width:3px;box-shadow:0 0 60px #ffd54a}
 #bigamt{font:900 52px system-ui;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 20px var(--gold)}
@@ -1188,27 +1193,46 @@ function popup(html, autoMs = 0) {
 }
 
 /* ---------- force panel (top right button) ---------- */
+const COLLECT_FORCE_GROUPS = [
+  { label: 'Collect', mask: 0, type: 'standard', counts: [1, 2, 3], color: 'var(--gold)' },
+  { label: 'Boost', mask: 1, type: 'bonus', counts: [1, 2, 3], color: 'var(--purple)' },
+  { label: 'Multi', mask: 2, type: 'bonus', counts: [1, 2, 3], color: 'var(--blue)' },
+  { label: 'Split', mask: 4, type: 'bonus', counts: [1, 2, 3], color: 'var(--green)' },
+  { label: 'Boost + Multi', mask: 3, type: 'bonus', counts: [2, 3], color: '#8f99ff' },
+  { label: 'Boost + Split', mask: 5, type: 'bonus', counts: [2, 3], color: '#8be0b8' },
+  { label: 'Multi + Split', mask: 6, type: 'bonus', counts: [2, 3], color: '#4fd0c8' },
+  { label: 'Boost + Multi + Split', mask: 7, type: 'bonus', counts: [3], color: 'var(--lemon)' },
+];
+const collectForceKey = (label, n) => `${label} (${n} coin${n > 1 ? 's' : ''})`;
+const GENERAL_FORCES = ['Line win > 2×', 'Prizes, no Collect', 'Anticipation miss', 'Big win (15×+)'];
+const HW_FORCES = ['Hold & Win: Standard', 'Hold & Win: Boost', 'Hold & Win: Multi', 'Hold & Win: Split'];
+
 function forcePanel() {
+  const collectRows = COLLECT_FORCE_GROUPS.map(g =>
+    `<div class="frow"><b style="color:${g.color}">${g.label}</b><div class="btns">${g.counts.map(n =>
+      `<button data-force="${collectForceKey(g.label, n)}">${n} coin${n > 1 ? 's' : ''}</button>`
+    ).join('')}</div></div>`
+  ).join('');
   popup(`<h2>Force next spin</h2><p style="font-size:12px">Plays one spin with the chosen outcome. Forced spins are not counted in the session stats.</p>
-  <div class="btns">${Object.keys(FORCES).map(f => `<button data-force="${f}">${f}</button>`).join('')}<button data-force="__last" ${state.lastOutcome ? '' : 'disabled'}>Play last game</button></div><button class="primary" data-close>BACK TO GAME</button>`);
+  <h3>Base game collects (trigger coins)</h3><div class="frows">${collectRows}</div>
+  <h3>Hold &amp; Win</h3><div class="btns">${HW_FORCES.map(f => `<button data-force="${f}">${f.replace('Hold & Win: ', '')}</button>`).join('')}</div>
+  <h3>Other</h3><div class="btns">${GENERAL_FORCES.map(f => `<button data-force="${f}">${f}</button>`).join('')}<button data-force="__last" ${state.lastOutcome ? '' : 'disabled'}>Play last game</button></div>
+  <button class="primary" data-close>BACK TO GAME</button>`);
   $$('[data-force]').forEach(b => b.onclick = () => { state.force = b.dataset.force; closeModal(); doSpin(); });
 }
 /* ---------- one spin ---------- */
 const FORCES = {
   'Line win > 2×': o => o.lineX > 2 && !o.collectX,
-  'Any collect': o => o.collectType === 'standard',
-  'Boost': o => o.bonusMask === 1,
-  'Multi': o => o.bonusMask === 2,
-  'Split': o => o.bonusMask === 4,
-  'Boost + Multi': o => o.bonusMask === 3,
-  'Boost + Split': o => o.bonusMask === 5,
-  'Multi + Split': o => o.bonusMask === 6,
-  'Boost + Multi + Split': o => o.bonusMask === 7,
   'Prizes, no Collect': o => o.collectRow < 0 && o.prizes.length >= 2,
   'Anticipation miss': o => o.collectRow >= 0 && o.grid[0].includes('PRIZE') && !o.hwTrigger,
   'Hold & Win: Standard': o => o.hwTrigger, 'Hold & Win: Boost': o => o.hwTrigger, 'Hold & Win: Multi': o => o.hwTrigger, 'Hold & Win: Split': o => o.hwTrigger,
   'Big win (15×+)': o => o.totalX >= 15,
 };
+for (const g of COLLECT_FORCE_GROUPS) {
+  for (const n of g.counts) {
+    FORCES[collectForceKey(g.label, n)] = o => o.collectType === g.type && o.bonusMask === g.mask && o.prizes.length === n;
+  }
+}
 const FORCE_VARIANT = { 'Hold & Win: Standard': 0, 'Hold & Win: Boost': 1, 'Hold & Win: Multi': 2, 'Hold & Win: Split': 3 };
 function outcome() {
   const keep = r => { state.lastOutcome = structuredClone(r.o); return r; };
