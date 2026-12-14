@@ -634,8 +634,8 @@ const formatMoney = coins => '$' + ((Number(coins) || 0) * COIN_DOLLARS).toFixed
 const fx = x => (Number.isInteger(x) ? x : x.toFixed(1)) + '×';                          // reel coins, collect, win parts
 const jpName = v => Engine.JP_NAMES[v];
 const setNum = (el, t) => { el.innerHTML = Art.num(t); };
-const coinText = (v, landed = v) => (jpName(landed) ? `<img class="jpt" src="img/jpt_${jpName(landed).toLowerCase()}.webp" alt="${jpName(landed)}">` : '') + Art.num(fx(v));   // only a coin which LANDED as a jackpot is named, even after a boost or multiplier
-function setCoin(el, v, landed) { el.innerHTML = coinText(v, landed); el.classList.toggle('jpcoin', !!jpName(landed)); }
+const coinText = (v, labelVal = v) => (jpName(labelVal) ? `<img class="jpt" src="img/jpt_${jpName(labelVal).toLowerCase()}.webp" alt="${jpName(labelVal)}">` : '') + Art.num(fx(v));   // jackpot label matches landed value, updated to new tier on BOOST (preserved on MULTI/SPLIT)
+function setCoin(el, v, labelVal = v) { el.innerHTML = coinText(v, labelVal); el.classList.toggle('jpcoin', !!jpName(labelVal)); }
 
 /* ---------- sound ---------- */
 let ac;
@@ -908,7 +908,7 @@ async function splitWave(cells, copies) {
   });
   rings.forEach(e => e.remove());
 }
-/* coins: [{ cell, v: value element, start, base? }]. start = landed value (for jackpot label), base = pre-strike value (for combo Boost -> Multi). */
+/* coins: [{ cell, v: value element, start, base? }]. Boost updates jackpot label to the new tier; Multi preserves pre-multi label (`base ?? start`). */
 async function strikeCoins(kind, coins, amount, ladder) {
   const cells = coins.map(c => c.cell);
   const first = kind === 'boost' ? 1 : 2;
@@ -916,7 +916,14 @@ async function strikeCoins(kind, coins, amount, ladder) {
     await lightning(cells, kind);
     for (const c of coins) {
       const base = c.base ?? c.start;
-      if (!c.v.classList.contains('mystery')) setCoin(c.v, kind === 'boost' ? Engine.boosted(base, n, ladder) : base * n, c.start);
+      if (!c.v.classList.contains('mystery')) {
+        if (kind === 'boost') {
+          const next = Engine.boosted(base, n, ladder);
+          setCoin(c.v, next, next);
+        } else {
+          setCoin(c.v, base * n, base);
+        }
+      }
       bump(c.v);
       badge(c.cell, kind === 'boost' ? `BOOST +${n}` : `×${n}`, kind);
     }
