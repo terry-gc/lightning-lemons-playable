@@ -154,8 +154,11 @@ td:first-child,th:first-child{text-align:left}
 .frow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;background:#0e1338;border:1px solid var(--line);border-radius:10px;padding:5px 9px}
 .frow b{font-size:12px;letter-spacing:.5px}
 .frow .btns{justify-content:flex-end;gap:4px}
-.frow .btns button{font-size:11px;padding:3px 7px}
-.frow .btns button.mysf{border-color:var(--gold);color:var(--gold)}
+.frow .btns button{font-size:11px;padding:3px 8px}
+.fhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 4px}
+.fhead h3{margin:0}
+.mysmod{font-size:11px;padding:4px 10px;border-radius:999px;border:1px solid var(--gold);color:var(--gold);background:rgba(255,213,74,.08);cursor:pointer;font-weight:700;letter-spacing:.3px}
+.mysmod.on{background:linear-gradient(180deg,#ffe066,#d49b00);color:#1b1200;border-color:#fff3b0;box-shadow:0 0 10px rgba(255,213,74,.55)}
 .scroll{overflow-x:auto}
 body.big .sheet{border-width:3px;box-shadow:0 0 60px #ffd54a}
 #bigamt{font:900 52px system-ui;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 20px var(--gold)}
@@ -996,10 +999,21 @@ async function revealMystery(c, finalVal, landedVal) {
 }
 
 const COLLECT_STEP_MS = 500;   // real wall-clock 0.5s pause between base collect animation steps
+const MYSTERY_HOLD_MS = 1000;  // real wall-clock 1s pause after mystery reveal before bonuses/collect
 const clearOf = o => o.collectRow === 2 ? '35%' : '68%';   // keep the Collector's total readable
 async function playCollect(o) {
   const col = cell(1, o.collectRow); let run = 0; const total = valueEl(col);
   const addToCollector = x => { run += x; setNum(total, fx(run)); bump(total); col.classList.remove('fire'); void col.offsetWidth; col.classList.add('fire'); centerWin(`COLLECT ${fx(run)}`, clearOf(o)); };
+  // Reveal any mystery coins (1× -> landed value) before applying collect bonuses
+  for (const reel of [...new Set(o.prizes.map(p => p.reel))]) {
+    for (const p of o.prizes.filter(p => p.reel === reel)) {
+      const c = cell(p.reel, p.row);
+      if (c.querySelector('.val.coin.mystery')) {
+        await revealMystery(c, p.value, p.value);
+        await realDelay(MYSTERY_HOLD_MS);
+      }
+    }
+  }
   if (o.collectType === 'bonus') {
     const label = activeGods(o).map(k => NAMES[k]).join(' + ');
     status(`${label} bonus collect!`);
@@ -1034,11 +1048,7 @@ async function playCollect(o) {
     const ps = o.prizes.filter(p => p.reel === reel);
     for (const p of ps) {
       const c = cell(p.reel,p.row);
-      if (c.querySelector('.val.coin.mystery')) {
-        await revealMystery(c, p.final, p.value);
-      } else {
-        c.querySelectorAll('.coin').forEach(bump); beep(990, .07);
-      }
+      c.querySelectorAll('.coin').forEach(bump); beep(990, .07);
       await realDelay(COLLECT_STEP_MS);
     }
     await Promise.all(ps.map(p => o.splitCopies > 1 ? flyPair(cell(p.reel,p.row), [col], 1100*COIN_SLOW)      // a split prize pays once for each of its two coins
@@ -1246,19 +1256,31 @@ const HW_FORCES = ['Hold & Win: Standard', 'Hold & Win: Boost', 'Hold & Win: Mul
 function forcePanel() {
   const collectRows = COLLECT_FORCE_GROUPS.map(g =>
     `<div class="frow"><b style="color:${g.color}">${g.label}</b><div class="btns">${g.counts.map(n =>
-      `<button data-force="${collectForceKey(g.label, n)}">${n}</button>`
-    ).join('')}${g.counts.map(n =>
-      `<button class="mysf" data-force="${collectForceKey(g.label, n, true)}" data-mys="1" title="Guarantees ≥1 mystery coin (≥5×)">${n}?</button>`
+      `<button data-force="${collectForceKey(g.label, n)}" data-label="${g.label}" data-n="${n}">${n} coin${n > 1 ? 's' : ''}</button>`
     ).join('')}</div></div>`
   ).join('');
-  popup(`<h2>Force next spin</h2><p style="font-size:12px">Plays one spin with the chosen outcome. Forced spins are not counted in the session stats. Gold <b>?</b> buttons guarantee ≥1 mystery coin (≥5×) and enable Mystery mode.</p>
-  <h3>Base game collects (coins · mystery)</h3><div class="frows">${collectRows}</div>
+  const syncMysBtn = () => {
+    const m = $('#forceMys');
+    if (!m) return;
+    m.classList.toggle('on', !!state.forceMys);
+    m.setAttribute('aria-pressed', state.forceMys ? 'true' : 'false');
+    m.textContent = state.forceMys ? '+? MYSTERY ON' : '+? MYSTERY OFF';
+  };
+  popup(`<h2>Force next spin</h2><p style="font-size:12px">Plays one spin with the chosen outcome. Forced spins are not counted in the session stats.</p>
+  <div class="fhead"><h3>Base game collects (trigger coins)</h3><button id="forceMys" class="mysmod" type="button" title="Modifier: require ≥1 mystery coin (≥5×) on collect forces">+? MYSTERY OFF</button></div><div class="frows">${collectRows}</div>
   <h3>Hold &amp; Win</h3><div class="btns">${HW_FORCES.map(f => `<button data-force="${f}">${f.replace('Hold & Win: ', '')}</button>`).join('')}</div>
   <h3>Other</h3><div class="btns">${GENERAL_FORCES.map(f => `<button data-force="${f}">${f}</button>`).join('')}<button data-force="__last" ${state.lastOutcome ? '' : 'disabled'}>Play last game</button></div>
   <button class="primary" data-close>BACK TO GAME</button>`);
+  syncMysBtn();
+  $('#forceMys').onclick = () => { state.forceMys = !state.forceMys; syncMysBtn(); };
   $$('[data-force]').forEach(b => b.onclick = () => {
-    if (b.dataset.mys && !state.mystery) { state.mystery = true; saveMystery(true); refreshHud(); }
-    state.force = b.dataset.force; closeModal(); doSpin();
+    if (b.dataset.n && state.forceMys) {
+      if (!state.mystery) { state.mystery = true; saveMystery(true); refreshHud(); }
+      state.force = collectForceKey(b.dataset.label, Number(b.dataset.n), true);
+    } else {
+      state.force = b.dataset.force;
+    }
+    closeModal(); doSpin();
   });
 }
 /* ---------- one spin ---------- */
