@@ -982,7 +982,7 @@ async function revealMystery(c, finalVal, landedVal) {
   if (!els.length) return;
   els.forEach(el => el.classList.remove('mystery'));
   let last = 0;
-  const dur = Math.min(3600, 1200 + finalVal * 36);
+  const dur = Math.min(7200, 2400 + finalVal * 72);
   await tween(dur, k => {
     const cur = Math.max(1, Math.min(finalVal, Math.round(1 + (finalVal - 1) * k)));
     if (cur === last) return;
