@@ -709,7 +709,8 @@ function tween(ms, step) {
 
 /* ---------- grid ---------- */
 const symKey = (s, colour) => s === 'PRIZE' ? 'PRIZE_' + (colour || 'multi') : s;
-const randKind = () => KINDS[Math.random()*3|0];
+const randKind = (kinds = KINDS) => kinds[Math.random()*kinds.length|0];
+let hwCoinKinds = KINDS;   // prize-coin types allowed in the current Hold & Win; Standard keeps all three
 /* Display-only coin value, drawn from the same weights, for symbols with no maths value (spinning fillers) */
 function randValue() {
   const c = Engine.M.coins; let r = Math.random() * c.reduce((a,e) => a + e[1], 0);
@@ -728,15 +729,29 @@ function paintCol(r, syms, colours, values = []) {
 }
 const shown = [null,null,null];
 
+/* Prize-coin types that belong to a Hold & Win version. Standard (mask 0) may show every type. */
+function hwCoinTypes(mask) {
+  const types = hwGods(mask);
+  return types.length ? types : KINDS;
+}
 /* Return the ordered list of active lemon-god keys for a bonus collect or H&W trigger. */
 function activeGods(o) {
-  if (o.hwTrigger) return KINDS.includes(o.feature?.variant) ? [o.feature.variant] : [];
+  if (o.hwTrigger) return hwGods(o.feature?.variantNo ?? 0);
   if (o.collectType !== 'bonus') return [];
   const list = [];
   if (o.bonusMask & Engine.COLLECT_BONUS.boost) list.push('boost');
   if (o.bonusMask & Engine.COLLECT_BONUS.multiplier) list.push('multi');
   if (o.bonusMask & Engine.COLLECT_BONUS.split) list.push('split');
   return list;
+}
+/* Relabel prizes so every coin is an allowed type, and each allowed type appears at least once when there are enough coins. */
+function paintPrizeTypes(prizes, colours, types) {
+  if (!types.length) throw new Error('paintPrizeTypes needs at least one coin type');
+  const shuffled = Engine.shuffle(rng, prizes.slice());
+  shuffled.forEach((p, i) => {
+    p.colour = i < types.length ? types[i] : types[rng(types.length)];
+    colours[p.reel][p.row] = p.colour;
+  });
 }
 
 function colourPrizes(o) {
@@ -748,17 +763,10 @@ function colourPrizes(o) {
   }
   if (o.collectType === 'bonus') {
     // v0-0-7: relabel collected prizes so every prize shows an involved bonus type and each type appears at least once
-    const types = activeGods(o);
-    const shuffled = Engine.shuffle(rng, o.prizes.slice());
-    shuffled.forEach((p, i) => {
-      p.colour = i < types.length ? types[i] : types[rng(types.length)];
-      c[p.reel][p.row] = p.colour;
-    });
-  } else if (o.hwTrigger && KINDS.includes(o.feature?.variant)) {
-    const need = o.feature.variant;
-    if (!o.prizes.some(p => p.colour === need)) {
-      const p = o.prizes[rng(o.prizes.length)]; p.colour = need; c[p.reel][p.row] = p.colour;
-    }
+    paintPrizeTypes(o.prizes, c, activeGods(o));
+  } else if (o.hwTrigger && (o.feature?.variantNo ?? 0) > 0) {
+    // v0-0-8 Method does not name H&W coin types; trigger coins use only the active bonus types
+    paintPrizeTypes(o.prizes, c, hwCoinTypes(o.feature.variantNo));
   }
   return c;
 }
@@ -772,6 +780,7 @@ async function spinReels(o, colours) {
   const prizeOn1 = o.grid[0].includes('PRIZE'), colOn2 = o.collectRow >= 0;
   const antic = colOn2 && prizeOn1;
   if (colOn2) stopAt[2] = stopAt[1] + (stopAt[2]-stopAt[1]) * (antic ? 1.5 : 1.25);   // GDD 2.2.2
+  const fillerKinds = o.hwTrigger ? hwCoinTypes(o.feature?.variantNo ?? 0) : KINDS;   // bonus H&W trigger spin shows only active coin types
   const reels = [0,1,2].map(r => {
     const col = $(`.col[data-r="${r}"]`), h = col.clientHeight/3;
     const travel = Math.round(cps * stopAt[r]/1000) + 3;
@@ -780,12 +789,12 @@ async function spinReels(o, colours) {
     let html = '';
     for (let i = 0; i < travel + 4; i++) {            // finals first, fillers below
       const s = i < 3 ? o.grid[r][i] : reel[(o.stops[r] + i) % reel.length];
-      const c = i < 3 ? colours[r][i] : randKind();
+      const c = i < 3 ? colours[r][i] : randKind(fillerKinds);
       html += `<div class="cell" style="height:${h}px">${cellHTML(s, c, i < 3 ? valueAt(o, r, i) : undefined)}</div>`;
     }
     // leading cell above the window so the overshoot never shows a gap
     const above = reel[(o.stops[r] - 1 + reel.length) % reel.length];
-    strip.innerHTML = `<div class="cell" style="height:${h}px;margin-top:${-h}px">${cellHTML(above, randKind())}</div>` + html;
+    strip.innerHTML = `<div class="cell" style="height:${h}px;margin-top:${-h}px">${cellHTML(above, randKind(fillerKinds))}</div>` + html;
     col.classList.add('spinning'); col.innerHTML = ''; col.appendChild(strip);
     return { r, h, strip, start: -travel*h, over: h*.28, stop: stopAt[r], done: false };
   });
@@ -1140,8 +1149,9 @@ function placeCollector(row, total, animate) {
   if (animate) { cl.classList.add('land'); beep(880, .2, 'sine', .08); }
 }
 function setCollector(row, total) { const v = valueEl(cell(1, row)); setNum(v, fx(total)); bump(v); }
+/* Land a Hold & Win prize coin using only the types allowed for the active version. */
 function landCoin(c) {
-  const cl = cell(c.reel, c.row), colour = randKind(); clearCell(cl); cl.dataset.s = 'PRIZE';
+  const cl = cell(c.reel, c.row), colour = randKind(hwCoinKinds); clearCell(cl); cl.dataset.s = 'PRIZE';
   cl.insertAdjacentHTML('beforeend', Art.S['PRIZE_' + colour] + coinHTML(c.start, false)); cl.classList.add('land'); beep(660, .15, 'sine', .07);
 }
 const spinCells = () => [...prizeCells(), ...[...$(`.col[data-r="1"]`).children].filter(c => c.dataset.s !== 'COLLECT')];   // reel 2 spins too, except where a Collector is locked
@@ -1257,6 +1267,7 @@ async function playHoldAndWin(o, colours) {
   await popup(`${introTop}<div class="artpop"><div class="in"><h2>HOLD &amp; WIN</h2><b>${VARNAME[v]} version</b><p>${hwVarText(f.variantNo)}</p><p>${fx(f.trigger)} bet is already in the Collector.</p></div></div><button class="primary" data-close>START</button>`);
   // enter the feature: feature grid, frame and HUD
   document.body.dataset.hwv = v; document.body.classList.add('hw'); jingle([330,392,494,659], .12);
+  hwCoinKinds = hwCoinTypes(f.variantNo);   // feature coins stay on the active bonus types
   gods.forEach(k => potEl(k).dataset.step = 3);
   $('.grid').style.setProperty('--rows', Engine.HW_ROWS); $('.bay .frame').replaceWith(frameEl(Engine.HW_ROWS));
   for (let r = 0; r < 3; r++) $(`.col[data-r="${r}"]`).innerHTML = Array.from({ length: Engine.HW_ROWS }, () => `<div class="cell${r !== 1 ? ' pc' : ''}"></div>`).join('');
@@ -1281,7 +1292,7 @@ async function playHoldAndWin(o, colours) {
   tween(1600, k => { const a = $('#bigamt'); if (a) setNum(a, fx(k < 1 ? Math.floor(f.total*k) : f.total)); });
   await done; document.body.classList.remove('big');
   // back to the base game: restore the exact trigger view and base pot states
-  document.body.classList.remove('hw'); KINDS.forEach(syncPot); $('.grid').style.setProperty('--rows', 3); $('.bay .frame').replaceWith(frameEl(3));
+  document.body.classList.remove('hw'); hwCoinKinds = KINDS; KINDS.forEach(syncPot); $('.grid').style.setProperty('--rows', 3); $('.bay .frame').replaceWith(frameEl(3));
   for (let r = 0; r < 3; r++) paintCol(r, o.grid[r], colours[r], [0,1,2].map(w => valueAt(o, r, w)));
   o.lines.wins.forEach(w => Engine.LINES[w.line].forEach((row,r) => cell(r,row).classList.add('win')));
   o.prizes.forEach(p => cell(p.reel, p.row).classList.add('dim'));
