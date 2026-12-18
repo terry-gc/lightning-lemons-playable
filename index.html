@@ -221,9 +221,12 @@ body.hw .grid{left:10.75%;right:10.66%;top:8.2%;bottom:10.14%}
 .m,.hwbox{background:#0e1338ee}
 /* intro / outro popup */
 .sheet:has(.artpop){background:none;border:0;box-shadow:none;padding:0;width:min(100%,600px,calc((100vh - 120px)*1.32))}
+.sheet:has(.intro-gods){width:min(100%,560px,calc((100vh - 220px)*1.32))}
+.intro-gods{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin-bottom:-22px;position:relative;z-index:2;pointer-events:none}
+.intro-gods .sym{height:clamp(84px,14vh,128px);width:auto;filter:drop-shadow(0 6px 14px #000b)}
 body.big .sheet:has(.artpop){border:0;box-shadow:none}
 .artpop{position:relative;aspect-ratio:1319/999;width:100%;background:url(img/popup.webp) center/100% 100% no-repeat;container-type:inline-size}
-.artpop .in{position:absolute;left:14%;right:14%;top:30%;bottom:13%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2cqw;font-size:3.1cqw;line-height:1.3}
+.artpop .in{position:absolute;left:14%;right:14%;top:30%;bottom:13%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2cqw;font-size:3.1cqw;line-height:1.3;text-align:center}
 .artpop h2{font-size:5.6cqw;margin:0;white-space:nowrap}
 .artpop p{margin:0}
 .artpop .row{display:flex;align-items:center;gap:2cqw;text-align:left}
@@ -294,7 +297,9 @@ body.hw.ending #hwend{grid-area:side;align-self:end;justify-self:stretch;margin:
 }
 /* Hold & Win: only the active version's god (Standard has none), and no progress bars */
 body.hw .pot,body.hw .pips{visibility:hidden}
-body.hw[data-hwv=boost] .pot[data-k=boost],body.hw[data-hwv=multi] .pot[data-k=multi],body.hw[data-hwv=split] .pot[data-k=split]{visibility:visible}
+body.hw[data-hwv=boost] .pot[data-k=boost],body.hw[data-hwv=bm] .pot[data-k=boost],body.hw[data-hwv=bs] .pot[data-k=boost],body.hw[data-hwv=bms] .pot[data-k=boost],
+body.hw[data-hwv=multi] .pot[data-k=multi],body.hw[data-hwv=bm] .pot[data-k=multi],body.hw[data-hwv=ms] .pot[data-k=multi],body.hw[data-hwv=bms] .pot[data-k=multi],
+body.hw[data-hwv=split] .pot[data-k=split],body.hw[data-hwv=bs] .pot[data-k=split],body.hw[data-hwv=ms] .pot[data-k=split],body.hw[data-hwv=bms] .pot[data-k=split]{visibility:visible}
 /* god strikes */
 .pot.smash,.pot.zap{position:relative;z-index:8}
 .pot.smash .sym{animation:smash .6s cubic-bezier(.4,0,.2,1)}
@@ -1160,13 +1165,15 @@ async function deadRespin(st, text) {
   await realDelay(1500);                                                      // nothing landed: hold the blank result before the next spin
 }
 
-/* Apply Hold & Win marked-cell bonuses in v0-0-8 order: BOOST first, then MULTI. */
+/* Apply Hold & Win marked-cell bonuses in v0-0-8 order: BOOST first, then MULTI, animating each god like the base game. */
 async function applyMods(ph) {
+  const col = cell(1, ph.collectors[0].row);
   const boostHit = ph.coins.filter(c => c.boostSteps > 0);
   if (boostHit.length) {
     const coins = boostHit.map(c => { const cl = cell(c.reel, c.row); return { cell: cl, v: cl.querySelector('.coin'), start: c.start, base: c.start }; });
     coins.forEach(c => c.cell.querySelector('.mark')?.classList.add('hit'));
-    centerWin(`BOOST +${ph.boostSteps}`, '8%'); jingle([440,554,659]); await realDelay(500);
+    await burstGod('boost', col);
+    centerWin(`BOOST +${ph.boostSteps}`, '8%');
     await strikeCoins('boost', coins, ph.boostSteps, Engine.HW.ladder);
     centerWin(null); await delay(250);
   }
@@ -1174,7 +1181,8 @@ async function applyMods(ph) {
   if (multiHit.length) {
     const coins = multiHit.map(c => { const cl = cell(c.reel, c.row); return { cell: cl, v: cl.querySelector('.coin'), start: c.start, base: c.boostSteps ? c.boostedValue : c.start }; });
     coins.forEach(c => c.cell.querySelector('.mark')?.classList.add('hit'));
-    centerWin(`MULTI ×${ph.multi}`, '8%'); jingle([440,554,659]); await realDelay(500);
+    await burstGod('multi', col);
+    centerWin(`MULTI ×${ph.multi}`, '8%');
     await strikeCoins('multi', coins, ph.multi, Engine.HW.ladder);
     centerWin(null); await delay(250);
   }
@@ -1219,7 +1227,8 @@ async function playPhase(ph, f, st) {
     await delay(300);
   }
   if (ph.splitCopies > 1) {
-    centerWin(`SPLIT ×${ph.splitCopies}`, '8%'); jingle([392,523,659,784], .1);
+    await burstGod('split', cell(1, ph.collectors[0].row));
+    centerWin(`SPLIT ×${ph.splitCopies}`, '8%');
     status('Every prize splits: each Collector collects it twice');
     await splitWave(ph.coins.map(c => cell(c.reel, c.row)), ph.splitCopies);
     await delay(700); centerWin(null);
@@ -1244,10 +1253,11 @@ function hwVarText(mask) {
 }
 async function playHoldAndWin(o, colours) {
   const f = o.feature, v = f.variant, gods = hwGods(f.variantNo), st = { lives: Engine.M.ints.holdAndWinRespins, totals: {} };
-  const introArt = gods.length ? gods.map(Art.god).join('') : Art.S.COLLECT;
-  await popup(`<div class="artpop"><div class="in"><h2>HOLD &amp; WIN</h2><div class="row">${introArt}<div><b>${VARNAME[v]} version</b><br>${hwVarText(f.variantNo)}</div></div><p>${fx(f.trigger)} bet is already in the Collector.</p></div></div><button class="primary" data-close>START</button>`);
+  const introTop = gods.length ? `<div class="intro-gods">${gods.map(Art.god).join('')}</div>` : '';
+  await popup(`${introTop}<div class="artpop"><div class="in"><h2>HOLD &amp; WIN</h2><b>${VARNAME[v]} version</b><p>${hwVarText(f.variantNo)}</p><p>${fx(f.trigger)} bet is already in the Collector.</p></div></div><button class="primary" data-close>START</button>`);
   // enter the feature: feature grid, frame and HUD
   document.body.dataset.hwv = v; document.body.classList.add('hw'); jingle([330,392,494,659], .12);
+  gods.forEach(k => potEl(k).dataset.step = 3);
   $('.grid').style.setProperty('--rows', Engine.HW_ROWS); $('.bay .frame').replaceWith(frameEl(Engine.HW_ROWS));
   for (let r = 0; r < 3; r++) $(`.col[data-r="${r}"]`).innerHTML = Array.from({ length: Engine.HW_ROWS }, () => `<div class="cell${r !== 1 ? ' pc' : ''}"></div>`).join('');
   const chip = $('#hwvar'); chip.textContent = VARNAME[v]; chip.dataset.v = v; setLives(st.lives); centerWin(null);
@@ -1270,8 +1280,8 @@ async function playHoldAndWin(o, colours) {
   const done = popup(`<div class="artpop"><div class="in"><h2>FEATURE COMPLETE</h2><p>${VARNAME[v]} version · ${f.phases.length} prize landing${f.phases.length === 1 ? '' : 's'}</p><div id="bigamt"></div><p>total bet, trigger prizes included</p></div></div><button class="primary" data-close>CONTINUE</button>`);
   tween(1600, k => { const a = $('#bigamt'); if (a) setNum(a, fx(k < 1 ? Math.floor(f.total*k) : f.total)); });
   await done; document.body.classList.remove('big');
-  // back to the base game: restore the exact trigger view
-  document.body.classList.remove('hw'); $('.grid').style.setProperty('--rows', 3); $('.bay .frame').replaceWith(frameEl(3));
+  // back to the base game: restore the exact trigger view and base pot states
+  document.body.classList.remove('hw'); KINDS.forEach(syncPot); $('.grid').style.setProperty('--rows', 3); $('.bay .frame').replaceWith(frameEl(3));
   for (let r = 0; r < 3; r++) paintCol(r, o.grid[r], colours[r], [0,1,2].map(w => valueAt(o, r, w)));
   o.lines.wins.forEach(w => Engine.LINES[w.line].forEach((row,r) => cell(r,row).classList.add('win')));
   o.prizes.forEach(p => cell(p.reel, p.row).classList.add('dim'));
