@@ -1351,6 +1351,9 @@ const HW_FORCES = [
   'Hold & Win: Boost + Multi', 'Hold & Win: Boost + Split', 'Hold & Win: Multi + Split',
   'Hold & Win: Boost + Multi + Split', 'Hold & Win: Extra Collector'
 ];
+const HW_COIN_COUNTS = [2, 3, 4, 5, 6];
+/** Force key for a Hold & Win trigger with exactly `n` prize coins in view (2 to 6). */
+const hwCoinForceKey = n => `Hold & Win: ${n} coins`;
 
 function forcePanel() {
   const collectRows = COLLECT_FORCE_GROUPS.map(g =>
@@ -1367,13 +1370,16 @@ function forcePanel() {
   };
   popup(`<h2>Force next spin</h2><p style="font-size:12px">Plays one spin with the chosen outcome. Forced spins are not counted in the session stats.</p>
   <div class="fhead"><h3>Base game collects (trigger coins)</h3><button id="forceMys" class="mysmod" type="button" title="Modifier: require ≥1 mystery coin (≥5×) on collect forces">+? MYSTERY OFF</button></div><div class="frows">${collectRows}</div>
-  <h3>Hold &amp; Win</h3><div class="btns">${HW_FORCES.map(f => `<button data-force="${f}">${f.replace('Hold & Win: ', '')}</button>`).join('')}</div>
+  <h3>Hold &amp; Win</h3>
+  <div class="frow"><b style="color:var(--gold)">Trigger coins</b><div class="btns">${HW_COIN_COUNTS.map(n =>
+    `<button data-force="${hwCoinForceKey(n)}">${n} coins</button>`).join('')}</div></div>
+  <div class="btns">${HW_FORCES.map(f => `<button data-force="${f}">${f.replace('Hold & Win: ', '')}</button>`).join('')}</div>
   <h3>Other</h3><div class="btns">${GENERAL_FORCES.map(f => `<button data-force="${f}">${f}</button>`).join('')}<button data-force="__last" ${state.lastOutcome ? '' : 'disabled'}>Play last game</button></div>
   <button class="primary" data-close>BACK TO GAME</button>`);
   syncMysBtn();
   $('#forceMys').onclick = () => { state.forceMys = !state.forceMys; syncMysBtn(); };
   $$('[data-force]').forEach(b => b.onclick = () => {
-    if (b.dataset.n && state.forceMys) {
+    if (b.dataset.label && b.dataset.n && state.forceMys) {
       if (!state.mystery) { state.mystery = true; saveMystery(true); refreshHud(); }
       state.force = collectForceKey(b.dataset.label, Number(b.dataset.n), true);
     } else {
@@ -1393,6 +1399,7 @@ const FORCES = {
   'Hold & Win: Extra Collector': o => o.hwTrigger && o.feature && o.feature.collectors.length > 1,
   'Big win (15×+)': o => o.totalX >= 15,
 };
+for (const n of HW_COIN_COUNTS) FORCES[hwCoinForceKey(n)] = o => o.hwTrigger && o.prizes.length === n;
 for (const g of COLLECT_FORCE_GROUPS) {
   for (const n of g.counts) {
     FORCES[collectForceKey(g.label, n)] = o => o.collectType === g.type && o.bonusMask === g.mask && o.prizes.length === n;
