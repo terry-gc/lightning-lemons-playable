@@ -1165,9 +1165,11 @@ function setLives(n, refill) {
   if (refill) { l.classList.remove('refill'); void l.offsetWidth; l.classList.add('refill'); beep(600, .1, 'sine', .06); }
 }
 const setTot = x => { const t = $('#hwtot'); setNum(t, fx(x)); };
+/* Remove Boost and Multi zone marks. Used in the idle gap before the next Hold & Win spin. */
+function clearMarks() { $$('.mark').forEach(el => el.remove()); }
 /* Render active Boost and/or Multi cell marks for the current Hold & Win respin. A cell can hold both marks simultaneously. */
 function syncMarks(boostMarks = [], multiMarks = []) {
-  $$('.mark').forEach(el => el.remove());
+  clearMarks();
   const byKey = new Map();
   for (const m of boostMarks) { const k = m.reel + ',' + m.row; byKey.set(k, { ...m, b: true, m: false }); }
   for (const m of multiMarks) { const k = m.reel + ',' + m.row; const cur = byKey.get(k); if (cur) cur.m = true; else byKey.set(k, { ...m, b: false, m: true }); }
@@ -1194,10 +1196,13 @@ function landCoin(c) {
 const spinCells = () => [...prizeCells(), ...[...$(`.col[data-r="1"]`).children].filter(c => c.dataset.s !== 'COLLECT')];   // reel 2 spins too, except where a Collector is locked
 const STOP_GAP = 75;                  // Hold & Win: ms between one cell stopping and the next
 /* all cells spin together, then stop one at a time: reel 1 top to bottom, then reel 2, then reel 3.
-   landing = cells which receive a prize or Collector; onStop(cell) runs as each of those stops */
-async function spinPrizeCells(ms, landing = [], onStop = null) {
+   landing = cells which receive a prize or Collector; onStop(cell) runs as each of those stops.
+   marks = Boost/Multi zones for this spin. They are shown only after the reels have started, never in the idle gap before it. */
+async function spinPrizeCells(ms, landing = [], onStop = null, marks = null) {
   const set = new Set(spinCells()), cs = [0,1,2].flatMap(r => [...$(`.col[data-r="${r}"]`).children].filter(c => set.has(c)));
+  clearMarks();                                                               // idle board stays clear until this spin starts
   cs.forEach(c => { if (c.classList.contains('ghost')) clearCell(c); c.classList.remove('blank'); c.classList.add('rspin'); }); beep(200, .12, 'square', .04);
+  if (marks) syncMarks(marks.boost, marks.multi);                              // zones are chosen for the spin, and appear once the reels are moving
   await realDelay(ms*.6);
   for (const c of cs) {
     c.classList.remove('rspin');                                              // this cell stops: show its result
@@ -1206,9 +1211,10 @@ async function spinPrizeCells(ms, landing = [], onStop = null) {
     beep(260, .04, 'square', .03); await realDelay(STOP_GAP);
   }   // every cell without a prize or Collector shows as a blank
 }
-async function deadRespin(st, text) {
+async function deadRespin(st, text, marks) {
   st.lives--; setLives(st.lives); status(text || `Respin: ${st.lives} left`);
-  await spinPrizeCells(HW_SPIN); beep(150, .12, 'square', .04);
+  await spinPrizeCells(HW_SPIN, [], null, marks); beep(150, .12, 'square', .04);
+  clearMarks();                                                               // blank hold is idle: zones stay off until the next spin starts
   await realDelay(1500);                                                      // nothing landed: hold the blank result before the next spin
 }
 
@@ -1256,21 +1262,22 @@ async function collectPhase(ph, st) {
 }
 
 async function playPhase(ph, f, st) {
-  for (let i = 0; i < ph.dead; i++) await deadRespin(st);
+  const marks = { boost: ph.boostMarksBefore, multi: ph.multiMarksBefore };   // zones for this phase's spins; the next set waits until the next spin starts
+  for (let i = 0; i < ph.dead; i++) await deadRespin(st, null, marks);
   st.lives--; setLives(st.lives); status(`Respin: ${st.lives} left`);
   const added = ph.newCollector !== null, landing = ph.coins.length, byCell = new Map(ph.coins.map(c => [cell(c.reel, c.row), c]));
   const newCol = added ? cell(1, ph.newCollector) : null;
   // each prize and any new Collector appears as its own cell stops
   await spinPrizeCells(HW_SPIN, [...byCell.keys(), ...(newCol ? [newCol] : [])], c => {
     if (c === newCol) { st.totals[ph.newCollector] = 0; placeCollector(ph.newCollector, 0, true); } else landCoin(byCell.get(c));
-  });
+  }, marks);
   if (added) jingle([523,659,784]);
   status(`${landing} prize${landing > 1 ? 's' : ''}${added ? ' and a new Collector' : ''} landed`);
   st.lives = Engine.M.ints.holdAndWinRespins; setLives(st.lives, true);
   await delay(800);
   if (f.variantNo & (Engine.COLLECT_BONUS.boost | Engine.COLLECT_BONUS.multiplier)) {
     await applyMods(ph);
-    syncMarks(ph.boostMarksAfter, ph.multiMarksAfter);
+    clearMarks();                                                             // this spin's zones are done; the next set is not shown in the idle gap
     await delay(300);
   }
   if (ph.splitCopies > 1) {
@@ -1310,12 +1317,14 @@ async function playHoldAndWin(o, colours) {
   for (let r = 0; r < 3; r++) $(`.col[data-r="${r}"]`).innerHTML = Array.from({ length: Engine.HW_ROWS }, () => `<div class="cell${r !== 1 ? ' pc' : ''}"></div>`).join('');
   const chip = $('#hwvar'); chip.textContent = VARNAME[v]; chip.dataset.v = v; setLives(st.lives); centerWin(null);
   st.totals[o.collectRow] = f.trigger; placeCollector(o.collectRow, f.trigger); setTot(f.trigger);
-  if (f.variantNo & (Engine.COLLECT_BONUS.boost | Engine.COLLECT_BONUS.multiplier)) syncMarks(f.startBoostMarks, f.startMultiMarks);
+  clearMarks();                                                               // opening idle: zones wait until the first respin starts
   status(`Hold & Win: ${VARNAME[v]} version`); await delay(1000);
   for (const ph of f.phases) await playPhase(ph, f, st);
-  for (let i = 0; i < f.endDead; i++) await deadRespin(st, i === f.endDead - 1 ? 'No new prize. The feature is over' : 'No new prize');
+  const last = f.phases.at(-1);
+  const endMarks = { boost: last ? last.boostMarksAfter : f.startBoostMarks, multi: last ? last.multiMarksAfter : f.startMultiMarks };
+  for (let i = 0; i < f.endDead; i++) await deadRespin(st, i === f.endDead - 1 ? 'No new prize. The feature is over' : 'No new prize', endMarks);
   // end collect
-  $$('.mark').forEach(m => m.remove()); setLives(0); status('Hold & Win complete');
+  clearMarks(); setLives(0); status('Hold & Win complete');
   const rows = f.collectors.map(c => c.row).sort((a,b) => a - b);
   if (rows.length > 1) {                              // more than one Collector: every total flies to the TOTAL box
     setTot(0); let run = 0;
