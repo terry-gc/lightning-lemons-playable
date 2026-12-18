@@ -1,27 +1,19 @@
-# Lightning Lemons 3×3
+# Lightning Lemons: project export (10 Dec 2026)
 
-Playable prototype (HTML/CSS/JS). Presentation UX only — maths stub is not certified RTP.
+## Contents
 
-## Run
-
-```bash
-# from repo root
-python3 -m http.server 8080
-# open http://localhost:8080/
-```
-
-Or open `index.html` directly in a modern browser (ES modules).
-
-## Controls
-
-- **SPIN** / **TURBO** / **AUTO** (10/20/50/100) under the reels
-- **SET** beside Balance: 50/100/200/500× BET, Unlimited, or AUTO…
-- Debug: FORCE LINE / FORCE COLLECT / FORCE H&W
+| Item | Contents |
+|---|---|
+| `Lightning-Lemon-3x3-playable v0-0-6.html` | Standalone playable |
+| `LightningLemon Maths v0-0-6.xlsx` | Latest maths workbook |
+| `Game Details` | GDD (markdown) and the v0-0-6 details document |
+| `Art` | Source art |
+| `Slot Context/Agent Guides` | Agent guides and the Lose to Win spec |
+| `Slot Context/Build Notes` | Notes from each build and simulator update |
+| `Slot Context/Market Research` | Pot-collector comparisons |
 
 ## Notes
 
-- Integer coins; `BET` / `minBet` = **10** ($0.10); `formatMoney` / `formatX` per controls guide
-- Base: **3×3 paylines** (5 lines); sides = fruits+PRIZE, middle = fruits+COLLECT
-- Hold & Win: **3×4**, 3 lives; prizes feed collectors then clear
-- PRIZE ladder display: 1–8 / MINI(10) / MINOR(25) / MAJOR(50) / MEGA(100)
-- Art from the project Drive folder under `assets/art/` (reel frames punched for overlay windows)
+- Code and older workbooks are not included. Some build notes refer to them.
+- Agent guides are the project versions. The local copies in `LightningLemons\Agent Guides` are older for some guides.
+- The markdown documents were copied out of the project by Claude rather than downloaded, so they may differ in small ways such as spacing.

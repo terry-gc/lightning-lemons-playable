@@ -1,114 +1,1671 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Lightning Lemons 3×3</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/playable.css" />
-</head>
-<body>
-  <div id="app" class="app">
-    <header class="hud" id="hud">
-      <div class="hud-meter hud-balance">
-        <span class="hud-label">Balance</span>
-        <span class="hud-value" id="balance">$10.00</span>
-        <button type="button" class="btn btn-set" id="setBalBtn" aria-haspopup="true" aria-expanded="false">SET</button>
-      </div>
-      <div class="hud-meter">
-        <span class="hud-label">Bet</span>
-        <span class="hud-value" id="bet">$0.10</span>
-      </div>
-      <div class="hud-meter">
-        <span class="hud-label">Last Win</span>
-        <span class="hud-value" id="lastWin">$0.00</span>
-      </div>
-    </header>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lightning Lemon 3x3 — v0-0-8 base game and Hold &amp; Win</title>
+<meta name="claude:search" content="A playable prototype of the Lightning Lemon 3x3 slot with five lines, collect modifiers and a Hold and Win feature. Spin, set a demo balance, and open the maths panel to compare results with the workbook or force outcomes. Greek temple backdrop with lemon-god characters, fruit and jewel symbols and gold numerals.">
+<style>:root{--gold:#ffd54a;--lemon:#ffe95c;--ink:#0b1030;--panel:#151b45;--line:#33408a;--green:#4fe07a;--blue:#47b8ff;--purple:#c47bff;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(ellipse at 50% 0%,#2c2f78 0%,#121641 45%,#070920 100%) fixed;color:#eef0ff;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh;display:flex;justify-content:center;overflow-x:hidden}
+body.hw{background:radial-gradient(ellipse at 50% 0%,#5a2378 0%,#2a1250 45%,#0d0624 100%) fixed}
+#forcebtn,#mystery{color:#ff3b3b}
+#mystery{white-space:normal;line-height:1.15;padding:6px 4px;font-size:clamp(9px,12cqw,12px)}
+#forcebtn:focus,#forcebtn:focus-visible{outline:none;box-shadow:none}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:7px 12px}
+button:hover:not(:disabled){filter:brightness(1.25)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#app{width:min(100%,520px,calc((100vh - 480px)*1.07 + 20px));min-width:min(100%,360px);max-width:100vw;padding:8px 10px 20px;display:flex;flex-direction:column;gap:7px;position:relative}
+body.hw #app{width:min(100%,520px,calc((100vh - 330px)*.82 + 20px))}
+header{display:flex;align-items:center;justify-content:center;gap:8px}
+.logo{font:900 italic 17px/1 Georgia,serif;letter-spacing:.5px;color:var(--lemon);text-shadow:0 2px 0 #8a5a00,0 0 16px #ffd54a88;text-align:center;white-space:nowrap}
+.logo small{display:block;font:600 10px/1.6 system-ui;letter-spacing:3px;color:#aab4ff;text-shadow:none;font-style:normal}
+.jps{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.jp{border:1px solid var(--line);border-radius:8px;text-align:center;padding:3px;background:#0e1338}
+.jp b{display:block;font-size:10px;letter-spacing:1.5px;color:var(--blue)}
+.jp>span{font-weight:800;font-variant-numeric:tabular-nums}
+.pots{display:grid;grid-template-columns:repeat(3,1fr);align-items:end;height:var(--potsh);margin-top:2px}
+.pot{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;--c:var(--blue)}
+.pot[data-k=split]{--c:var(--green)}.pot[data-k=boost]{--c:var(--purple)}
+.pot .sym{width:100%;height:calc(var(--potsh) - 28px);object-fit:contain;transform-origin:50% 100%;transition:transform .45s cubic-bezier(.2,1.9,.4,1),filter .3s;transform:scale(var(--s,.82));filter:drop-shadow(0 0 var(--g,2px) var(--c))}
+.pot[data-step="1"]{--s:.96;--g:7px}.pot[data-step="2"]{--s:1.12;--g:12px}.pot[data-step="3"]{--s:1.28;--g:20px}
+.pot label{font-size:10px;font-weight:800;letter-spacing:2px;color:var(--c);margin-top:2px}
+.pot .pips{display:flex;gap:3px;height:5px}
+.pot .pips i{width:14px;height:4px;border-radius:2px;background:#ffffff22}
+.pot .pips i.on{background:var(--c);box-shadow:0 0 6px var(--c)}
+.pot.gulp .sym{animation:gulp .25s}
+.pot.burst .sym{animation:burst .8s}
+@keyframes gulp{35%{transform:scale(1.22);filter:drop-shadow(0 0 14px var(--c)) drop-shadow(0 0 26px var(--c)) brightness(1.45)}}
+@keyframes burst{30%{transform:scale(1.65) rotate(-7deg);filter:drop-shadow(0 0 30px var(--c)) brightness(1.8)}55%{transform:scale(1.5) rotate(7deg)}80%{transform:scale(.7);filter:brightness(3) drop-shadow(0 0 40px var(--c))}}
+/* Hold & Win HUD: replaces the pots while the feature runs */
+.hwhud{display:none;flex-direction:column;gap:6px}
+body.hw .hwhud{display:flex}
+.hwtop{display:flex;align-items:center;justify-content:center;gap:10px}
+.hwtop b{font:900 italic 20px Georgia,serif;color:var(--lemon);text-shadow:0 2px 0 #7a4b00,0 0 14px #ffd54a88}
+.chip{padding:2px 12px;border-radius:20px;font:900 12px system-ui;letter-spacing:1.5px;color:#120a26;background:#cfd6ff}
+.chip[data-v=boost]{background:var(--purple)}.chip[data-v=multi]{background:var(--blue)}.chip[data-v=split]{background:var(--green)}.chip[data-v=standard]{background:var(--gold)}
+.hwrow{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.hwbox{background:#0e1338;border:1px solid var(--line);border-radius:10px;padding:4px 8px;text-align:center}
+.hwbox b{display:block;font-size:10px;letter-spacing:2px;color:#8f99d8}
+.hwbox span{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+#lives{display:flex;gap:7px;justify-content:center;height:24px;align-items:center}
+#lives i{width:22px;height:22px;border-radius:50%;background:#ffffff1c;border:2px solid #ffffff33;transition:all .25s}
+#lives i.on{background:radial-gradient(circle at 40% 30%,#fffbd0,#ffd22e 60%,#d28b00);border-color:#fff3b0;box-shadow:0 0 10px #ffd54a}
+#lives.refill i.on{animation:land .5s}
+#hwend{display:none;align-self:center}
+body.hw.ending #hwend{display:block}
+.stage{position:relative;transition:transform .5s ease}
+.bay{position:relative;aspect-ratio:600/560;width:100%}
+body.hw .bay{aspect-ratio:600/728}
+.grid{position:absolute;left:4.67%;right:4.67%;top:5%;bottom:5%;display:grid;grid-template-columns:repeat(3,1fr);column-gap:1.47%;z-index:1}
+body.hw .grid{top:3.85%;bottom:3.85%}
+.col{position:relative;overflow:hidden;display:grid;grid-template-rows:repeat(var(--rows,3),1fr);background:linear-gradient(#0a0e2c99,#1b2260aa 50%,#0a0e2c99)}
+.col.spinning{display:block}
+.strip{position:absolute;left:0;top:0;width:100%;will-change:transform;filter:blur(.6px)}
+.cell{position:relative;display:flex;align-items:center;justify-content:center;min-height:0;min-width:0}
+.cell>.sym{width:84%;height:90%;overflow:visible}
+body.hw .cell>.sym{position:relative;z-index:1}
+.cell.win{animation:winpulse .8s ease-in-out infinite;z-index:2}
+.cell.win::before{content:"";position:absolute;inset:4px;border:2px solid var(--gold);border-radius:12px;box-shadow:0 0 14px var(--gold),inset 0 0 18px #ffd54a55}
+@keyframes winpulse{50%{filter:brightness(1.35)}}
+.cell.land>.sym{animation:land .63s}
+@keyframes land{40%{transform:scale(1.18)}}
+.cell.fire>.sym{animation:land .5s 2}
+.val{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);font:900 clamp(20px,6vw,30px)/1 system-ui;color:#fff;text-shadow:0 0 4px #000,0 2px 0 #000,0 0 12px #000;white-space:nowrap;font-variant-numeric:tabular-nums;z-index:3}
+.val.bump{animation:bump .6s}
+@keyframes bump{50%{transform:translate(-50%,-50%) scale(1.5);color:var(--lemon)}}
+.badges{position:absolute;top:1px;left:2px;right:2px;display:flex;justify-content:center;align-items:center;gap:3px;z-index:4;pointer-events:none}
+.badge{padding:2px 9px;border-radius:20px;font:900 13px/1.15 system-ui;color:#120a26;white-space:nowrap;animation:land2 .4s}
+.badges[data-n="2"]{gap:3px}.badges[data-n="2"] .badge{padding:2px 6px;font-size:clamp(9px,2.2cqw,11px)}
+.badges[data-n="3"]{gap:2px}.badges[data-n="3"] .badge{padding:1px 4px;font-size:clamp(7.5px,1.75cqw,9.5px);letter-spacing:-.2px}
+@keyframes land2{from{transform:scale(2);opacity:0}}
+.cell.dim>.sym{opacity:.35}
+.cell.ghost>.sym,.cell.ghost>.val{opacity:.2;filter:grayscale(.6)}
+.frame{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.linesvg{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+body.hw .linesvg{display:none}
+.center{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);z-index:6;pointer-events:none;font:900 clamp(26px,8vw,42px)/1.1 Georgia,serif;font-style:italic;color:var(--lemon);text-shadow:0 3px 0 #7a4b00,0 0 18px #000,0 0 30px #ffd54a;white-space:nowrap;display:none;background:#070920cc;padding:6px 20px;border-radius:14px}
+.center.on{display:block;animation:pop .35s}
+@keyframes pop{from{transform:translate(-50%,-50%) scale(.3);opacity:0}}
+.shade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:5}
+body.antic .shade{opacity:.62}
+body.antic .stage{transform:scale(1.07);z-index:7}
+body.antic .bay{animation:shake .12s linear infinite}
+body.antic .col[data-r="2"]{box-shadow:0 0 0 3px var(--gold),0 0 30px var(--gold);animation:ant .3s ease-in-out infinite alternate}
+@keyframes ant{to{box-shadow:0 0 0 5px #fff,0 0 46px var(--gold)}}
+@keyframes shake{0%{translate:1px 0}25%{translate:-1px 1px}50%{translate:0 -1px}75%{translate:-1px 0}}
+.status{min-height:38px;text-align:center;color:#c3caff;font-size:13px;display:flex;align-items:center;justify-content:center}
+.meters{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:6px}
+.m{background:#0e1338;border:1px solid var(--line);border-radius:10px;padding:5px 8px;text-align:center;min-width:0}
+.m b{display:block;font-size:10px;letter-spacing:2px;color:#8f99d8}
+.m span{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.m .step{display:flex;align-items:center;justify-content:center;gap:7px}
+.m .step button{padding:0 8px;line-height:22px;font-size:11px;font-weight:800;letter-spacing:1px;border-color:var(--gold);color:var(--gold)}
+.controls{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center}
+body.hw .controls,body.hw .panels{display:none}
+#spin{width:92px;height:92px;border-radius:50%;border:4px solid #fff3b0;background:radial-gradient(circle at 40% 30%,#fff7a8,#ffd22e 55%,#c97a00);color:#3a2300;font-weight:900;font-size:19px;letter-spacing:1px;box-shadow:0 0 24px #ffd54a88,0 5px 0 #7a4b00}
+#spin:active{transform:translateY(3px)}
+.tog[aria-pressed=true]{border-color:var(--gold);color:var(--gold);box-shadow:0 0 10px #ffd54a55}
+.controls .tog{justify-self:stretch;padding:12px}
+.fly{position:fixed;width:16px;height:16px;margin:-8px;border-radius:50%;background:radial-gradient(#fff,var(--c) 55%,transparent 72%);box-shadow:0 0 16px 4px var(--c);pointer-events:none;z-index:20}
+.flyicon{position:fixed;pointer-events:none;z-index:20;overflow:visible;filter:drop-shadow(0 0 10px var(--c)) drop-shadow(0 0 22px var(--c))}
+.cell[data-s=PRIZE]>.sym{filter:drop-shadow(0 0 7px #ffd54a99)}
+.val.coin{top:73%;min-width:2.3em;text-align:center;padding:5px 9px;border-radius:30px;font-size:clamp(17px,5vw,24px);color:#3a2300;text-shadow:0 1px 0 #fff8;background:radial-gradient(circle at 40% 25%,#fffbd0,#ffd22e 60%,#d28b00);border:2px solid #fff3b0;box-shadow:0 0 0 2px #8d5600,0 3px 8px #000a}
+.val.coin.bump{animation:coinbump .6s}
+@keyframes coinbump{50%{transform:translate(-50%,-50%) scale(1.5)}}
+.val.coin.over{position:fixed;z-index:21;pointer-events:none}
+.cell.dim .coin{filter:saturate(.5) brightness(.8)}
+.fly.txt{width:auto;height:auto;margin:0;background:none;box-shadow:none;font:900 24px system-ui;color:#fff;text-shadow:0 0 8px var(--c),0 0 3px #000;translate:-50% -50%}
+.val.coin.jpcoin{white-space:pre-line;text-align:center;font-size:clamp(13px,3.8vw,17px);line-height:1.05;border-radius:14px;top:68%}
+/* Hold & Win cells */
+.cell.pc,body.hw .cell{background:#ffffff08;border-radius:10px;margin:2px}   /* reel 2 uses the same cell background as reels 1 and 3 */
+.cell.blank::before{content:"";width:30%;aspect-ratio:1;border-radius:50%;border:3px solid #ffffff2a;box-shadow:inset 0 0 10px #ffffff14}
+.cell.rspin::after{content:"";position:absolute;inset:6px;border-radius:12px;z-index:1;background:repeating-linear-gradient(180deg,#ffffff00 0 14px,#ffffff38 14px 24px);filter:blur(1.2px);animation:streak .22s linear infinite}
+@keyframes streak{to{background-position:0 24px}}
+.mark{position:absolute;inset:5px;border-radius:12px;z-index:0;border:3px dashed var(--c);box-shadow:0 0 14px var(--c),inset 0 0 16px color-mix(in srgb,var(--c) 45%,transparent);display:flex;align-items:flex-end;justify-content:center;animation:markpulse 1.4s ease-in-out infinite}
+.mark b{font:900 10px system-ui;letter-spacing:1.5px;color:var(--c);margin-bottom:3px;text-shadow:0 0 6px #000}
+.mark.boost{--c:var(--purple)}.mark.multi{--c:var(--blue)}
+.mark.both{--c:var(--lemon);border-style:solid;background:linear-gradient(135deg,rgba(196,123,255,.18),rgba(71,184,255,.18))}
+.mark.both b{display:flex;gap:4px;font-size:9px;letter-spacing:.8px}
+.mark.both b .mb{color:var(--purple)}.mark.both b .mm{color:var(--blue)}
+.chip[data-v="bm"]{background:linear-gradient(90deg,var(--purple),var(--blue));color:#120a26}.chip[data-v="bs"]{background:linear-gradient(90deg,var(--purple),var(--green));color:#120a26}.chip[data-v="ms"]{background:linear-gradient(90deg,var(--blue),var(--green));color:#120a26}.chip[data-v="bms"]{background:linear-gradient(90deg,var(--purple),var(--blue),var(--green));color:#120a26}
+.mark.new{animation:marknew .6s}
+.mark.hit{animation:markhit .5s;z-index:2}
+@keyframes markpulse{50%{opacity:.62}}
+@keyframes marknew{from{transform:scale(2.2);opacity:0}}
+@keyframes markhit{40%{transform:scale(1.25);filter:brightness(2)}}
+.modal{position:fixed;inset:0;background:#05071ae8;display:none;align-items:center;justify-content:center;z-index:40;padding:14px;backdrop-filter:blur(5px)}
+.modal.on{display:flex;animation:fade .3s}
+@keyframes fade{from{opacity:0}}
+.sheet{width:min(100%,520px);max-height:100%;overflow:auto;background:linear-gradient(#1b2257,#0d1136);border:2px solid var(--gold);border-radius:18px;padding:18px;text-align:center}
+.sheet h2{font:900 italic 24px Georgia,serif;color:var(--lemon);margin-bottom:10px}
+.sheet h3{font-size:13px;letter-spacing:2px;color:var(--blue);margin:14px 0 6px;text-transform:uppercase}
+.sheet p{margin:6px 0;color:#d6dbff}
+.cards{display:grid;gap:8px;margin:12px 0}
+.card{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:left;background:#0e1338}
+.card .art{display:flex;flex:0 0 112px;justify-content:center}.card .art .sym{width:36px;height:42px}.card .art.one .sym{width:62px;height:66px}
+.primary{background:linear-gradient(#ffe45c,#e89a00);color:#3a2300;font-weight:900;border-color:#fff3b0;padding:11px 34px;font-size:16px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+td,th{padding:3px 6px;border-bottom:1px solid #ffffff18;text-align:right}
+td:first-child,th:first-child{text-align:left}
+.pt{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pt div{display:flex;align-items:center;gap:10px;background:#0e1338;border:1px solid var(--line);border-radius:10px;padding:4px 10px}
+.pt .sym{width:46px;height:46px}.pt b{font-size:16px}
+.icon .sym{width:48px;height:56px}
+.linepics{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.linepics div{display:grid;grid-template-columns:repeat(3,12px);gap:2px}
+.linepics i{width:12px;height:12px;background:#ffffff1c;border-radius:2px}.linepics i.on{background:var(--gold)}
+.btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.btns button{font-size:12px;padding:5px 9px}
+.frows{display:grid;gap:5px;margin:6px 0;text-align:left}
+.frow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;background:#0e1338;border:1px solid var(--line);border-radius:10px;padding:5px 9px}
+.frow b{font-size:12px;letter-spacing:.5px}
+.frow .btns{justify-content:flex-end;gap:4px}
+.frow .btns button{font-size:11px;padding:3px 8px}
+.fhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 4px}
+.fhead h3{margin:0}
+.mysmod{font-size:11px;padding:4px 10px;border-radius:999px;border:1px solid var(--gold);color:var(--gold);background:rgba(255,213,74,.08);cursor:pointer;font-weight:700;letter-spacing:.3px}
+.mysmod.on{background:linear-gradient(180deg,#ffe066,#d49b00);color:#1b1200;border-color:#fff3b0;box-shadow:0 0 10px rgba(255,213,74,.55)}
+.scroll{overflow-x:auto}
+body.big .sheet{border-width:3px;box-shadow:0 0 60px #ffd54a}
+#bigamt{font:900 52px system-ui;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 20px var(--gold)}
+@media (prefers-reduced-motion:reduce){body.antic .bay{animation:none}body.antic .stage{transform:none}.mark{animation:none}}
+.panels{display:flex;justify-content:center;gap:8px}.panels button{font-size:12px;font-weight:700;letter-spacing:1px;flex:1}
+.menu{position:fixed;z-index:9999;display:flex;flex-direction:column;gap:4px;min-width:170px;padding:7px;background:#151b45;border:2px solid var(--gold);border-radius:12px;box-shadow:0 10px 30px #000c}
+.menu button{text-align:left;font-weight:700;font-variant-numeric:tabular-nums}
+@media (max-width:430px){header{flex-wrap:wrap}}
+@media (max-height:780px) and (max-width:500px){#app{min-width:min(100%,320px);gap:5px}.logo small{display:none}#spin{width:76px;height:76px}.status{min-height:0}}
 
-    <div class="brand" id="brandLogo" aria-label="Lightning Lemons">
-      <img class="brand-img" alt="Lightning Lemons" draggable="false" />
-      <span class="brand-name">Lightning Lemons</span>
-    </div>
+/* ===== Supplied art ===== */
+:root{--potsh:clamp(96px,17vh,160px);--logoh:clamp(60px,12vh,128px)}
+body{background:#121641 url(img/bg_base.webp) center 28%/cover fixed}
+body.hw{background:#2a1250 url(img/bg_feature.webp) center 28%/cover fixed}
+#app{width:min(100%,520px,calc((100vh - var(--logoh) - var(--potsh) - 355px)*1.21 + 20px));min-width:min(100%,360px)}
+body.hw #app{width:min(100%,520px,calc((100vh - var(--logoh) - 260px)*.935 + 20px))}
+.logo img{display:block;height:var(--logoh);margin:0 auto;filter:drop-shadow(0 4px 8px #0008)}
+.logo small{display:inline-block;background:#0b1030cc;border-radius:20px;padding:0 10px}
+.jps{gap:3px}
+.jp{position:relative;border:0;background:none;padding:0}
+.jp img{display:block;width:100%}
+.jp>span{position:absolute;left:12%;right:12%;top:46%;height:42%;display:flex;align-items:center;justify-content:center;font-size:clamp(11px,2.9vw,15px)}
+.pot[data-step="0"]{--s:.8}.pot[data-step="1"]{--s:.87}.pot[data-step="2"]{--s:.94}.pot[data-step="3"]{--s:1.02}
+.pot .sym{transform:scale(var(--s,.8))}
+.pot label{background:#0b1030d9;border-radius:20px;padding:0 9px}
+.pot .pips i{background:#0b103099}
+.bay{aspect-ratio:1109/915}
+body.hw .bay{aspect-ratio:1107/1183}
+.frame{z-index:0;filter:drop-shadow(0 8px 14px #0009)}
+.grid{left:10.73%;right:10.46%;top:10.93%;bottom:12.79%;column-gap:1.77%}
+body.hw .grid{left:10.75%;right:10.66%;top:8.2%;bottom:10.14%}
+.col{background:none}
+.linesvg{inset:auto;left:10.73%;top:10.93%;width:78.81%;height:76.28%}
+.sym{display:block;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.cell>.sym{width:96%;height:94%}
+.cell[data-s=PRIZE]>.sym,.cell[data-s=COLLECT]>.sym{height:98%}
+.cell.pc,body.hw .cell{margin:1px}
+.cell.win::before{inset:1px;border-width:3px;box-shadow:0 0 0 2px #7a4b00,0 0 14px var(--gold),inset 0 0 18px #ffd54a88}
+.flyicon{object-fit:contain}
+/* gold numerals */
+.num{display:inline-flex;align-items:center;justify-content:center;line-height:1;white-space:nowrap;vertical-align:middle}
+.num img{height:1em;width:auto;display:block}
+.num b{display:inline;font:900 .86em/1 system-ui,sans-serif;color:#ffc92e;-webkit-text-stroke:.09em #6a3500;paint-order:stroke fill;letter-spacing:0;margin:0 .02em}
+.num{filter:drop-shadow(0 0 1px #3a1800) drop-shadow(0 0 1px #3a1800) drop-shadow(0 2px 2px #000a)}
+.val{top:78%;font-size:clamp(17px,4.6vw,24px);text-shadow:none}
+.val.coin,.val.coin.jpcoin{top:50%;padding:0;min-width:0;border:0;background:none;box-shadow:none;border-radius:0;font-size:clamp(22px,6.4vw,34px);text-shadow:none;display:flex;flex-direction:column;align-items:center;gap:2px}
+.val.coin.jpcoin{font-size:clamp(19px,5.4vw,28px)}
+.val.coin img.jpt{display:block;height:.78em;width:auto;max-width:92%;filter:drop-shadow(0 1px 1px #000a)}
+.val.coin.mystery b{font-size:1.35em}
+.val.coin em{font:900 .46em/1 system-ui,sans-serif;font-style:normal;letter-spacing:1px;color:#fff;background:#7a1020;border:1px solid #ffd54a;border-radius:8px;padding:2px 5px}
+.fly.txt .num{font-size:28px}
+#hwtot .num{font-size:20px}
+#bigamt{font-size:clamp(34px,11vw,56px);text-shadow:none}
+.status{min-height:30px}
+.status:not(:empty){background:#0b1030cc;border-radius:12px;padding:3px 10px}
+.m,.hwbox{background:#0e1338ee}
+/* intro / outro popup */
+.sheet:has(.artpop){background:none;border:0;box-shadow:none;padding:0;width:min(100%,600px,calc((100vh - 120px)*1.32))}
+.sheet:has(.intro-gods){width:min(100%,560px,calc((100vh - 220px)*1.32))}
+.intro-gods{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin-bottom:-22px;position:relative;z-index:2;pointer-events:none}
+.intro-gods .sym{height:clamp(84px,14vh,128px);width:auto;filter:drop-shadow(0 6px 14px #000b)}
+body.big .sheet:has(.artpop){border:0;box-shadow:none}
+.artpop{position:relative;aspect-ratio:1319/999;width:100%;background:url(img/popup.webp) center/100% 100% no-repeat;container-type:inline-size}
+.artpop .in{position:absolute;left:14%;right:14%;top:30%;bottom:13%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2cqw;font-size:3.1cqw;line-height:1.3;text-align:center}
+.artpop h2{font-size:5.6cqw;margin:0;white-space:nowrap}
+.artpop p{margin:0}
+.artpop .row{display:flex;align-items:center;gap:2cqw;text-align:left}
+.artpop .row .sym{width:17cqw;height:19cqw;flex:0 0 auto}
+.artpop #bigamt{font-size:11cqw}
+.card .art .sym{width:36px;height:46px}.card .art.one .sym{width:62px;height:66px}
+.pt .sym{width:52px;height:46px}.icon .sym{width:54px;height:54px}
+.sheet .logo img{height:clamp(90px,18vh,150px)}
+@media (max-height:820px){:root{--potsh:82px;--logoh:52px}#app{min-width:min(100%,320px);gap:4px;padding-bottom:6px}.logo small{display:none}.jps{padding:0 6%}#spin{width:72px;height:72px}.status{min-height:0;font-size:12px}.controls .tog{padding:8px}.m{padding:2px 8px}}
 
-    <div class="play-row" id="playRow">
-      <aside class="jp-meters" id="jpMeters" aria-label="Jackpot meters">
-        <img class="jp-holder-art" id="jpHolderArt" alt="" draggable="false" />
-        <!-- Values sit in JackpotHolder glass panels (MEGA→MINI top→bottom) -->
-        <div class="jp-value" data-jp="mega"><span>100×</span></div>
-        <div class="jp-value" data-jp="major"><span>50×</span></div>
-        <div class="jp-value" data-jp="minor"><span>25×</span></div>
-        <div class="jp-value" data-jp="mini"><span>10×</span></div>
-      </aside>
+/* ===== Layout, shared by the base game and Hold & Win =====
+   meters and banner on top; logo over a jackpot column; each god over its own reel;
+   a right-hand column holds Turbo / Spin / Auto (base) or the feature read-outs (Hold & Win) */
+.banner{grid-area:banner;justify-self:center;background:#0b1030cc;border-radius:20px;padding:1px 14px;font:600 10px/1.7 system-ui;letter-spacing:3px;color:#aab4ff;text-align:center}
+#app{display:grid;grid-template-columns:17.74% minmax(0,1fr) 10.1%;column-gap:0;row-gap:6px;align-content:start;
+  grid-template-areas:"meters meters meters" "banner banner banner" "logo pots ." "jps stage side" "end end end" "status status status" "panels panels panels"}
+header{grid-area:logo;align-self:center;min-width:0;margin:0 -3.2px 0 -8px}   /* shares the jackpot column's centre line */
+.pots,body.hw .pots{display:grid;grid-area:pots;min-width:0;padding:0 10.46% 0 10.73%;column-gap:1.77%}
+.pot{min-width:0}
+.jps{grid-area:jps;display:flex;flex-direction:column-reverse;justify-content:center;gap:6%;padding:0 4.8px 0 0;min-width:0}   /* MEGA on top, as in the holder art */
+.jp{container-type:inline-size}
+.jp>span{font-size:12.5cqw}
+.stage{grid-area:stage;min-width:0}
+#hwend{grid-area:end;justify-self:center}.status{grid-area:status}.meters{grid-area:meters}.controls{grid-area:side}.panels{grid-area:panels}
+.status,.meters,.panels{width:100%;max-width:540px;justify-self:center}
+.logo img{height:auto;width:100%;max-height:var(--potsh);object-fit:contain}
+.bay{container-type:inline-size}
+.val{font-size:5.4cqw}
+.val.coin{font-size:7.4cqw}.val.coin.jpcoin{font-size:6.2cqw}
+body:not(.hw) #app{width:min(100%,1100px,calc((100vh - var(--potsh) - 205px)*1.68 + 20px));min-width:min(100%,420px)}
+body.hw #app{grid-template-columns:16.97% minmax(0,1fr) 14%;width:min(100%,1100px,calc((100vh - var(--potsh) - 165px)*1.356 + 20px));min-width:min(100%,420px)}
+.controls{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;min-width:0;padding-left:2px;container-type:inline-size}
+.controls .tog{align-self:stretch;justify-self:auto;padding:10px 0;font-size:clamp(10px,15cqw,14px);font-weight:700;white-space:nowrap}
+#spin{width:min(100cqw,96px);height:min(100cqw,96px);padding:0;font-size:clamp(13px,22cqw,19px)}
+body.hw .controls,body.hw .panels{display:none}
+/* Hold & Win read-outs in the right-hand column, COLLECT at its foot */
+.hwhud{grid-area:side;align-self:center;gap:10px;min-width:0;padding-left:2px;container-type:inline-size}
+.hwtop{flex-direction:column;gap:5px;text-align:center;background:#0e1338ee;border:1px solid var(--line);border-radius:10px;padding:6px 2px}
+.hwtop b{font-size:clamp(13px,20cqw,20px);line-height:1.1}
+.chip{font-size:clamp(8px,12cqw,12px);letter-spacing:.5px;padding:2px 6px}
+.hwrow{grid-template-columns:1fr}
+.hwbox{padding:5px 2px}
+.hwbox b{font-size:clamp(8px,11cqw,10px);letter-spacing:1px}
+#lives{gap:4cqw}
+#lives i{width:min(21cqw,22px);height:min(21cqw,22px)}
+#hwtot .num{font-size:clamp(14px,22cqw,22px)}
+body.hw.ending #hwend{grid-area:side;align-self:end;justify-self:stretch;margin:0 0 12px 2px;padding:10px 0;font-size:12px}
+@media (max-height:820px){
+  .banner{font-size:9px;line-height:1.5}.panels button{padding:4px}
+  body:not(.hw) #app{width:min(100%,1100px,calc((100vh - var(--potsh) - 172px)*1.68 + 20px))}
+  body.hw #app{width:min(100%,1100px,calc((100vh - var(--potsh) - 137px)*1.356 + 20px))}
+}
+@media (max-width:500px){   /* narrow phones: the right-hand column becomes a row under the reels */
+  #app{padding-left:4px;padding-right:4px}.banner{letter-spacing:1px}
+  body:not(.hw) #app,body.hw #app{grid-template-columns:20.4% minmax(0,1fr);width:100%;
+    grid-template-areas:"meters meters" "banner banner" "logo pots" "jps stage" "side side" "end end" "status status" "panels panels"}
+  header{margin:0 .8px 0 -4px}
+  .controls{display:grid;grid-template-columns:1fr auto 1fr;gap:12px}
+  #mystery{grid-column:1;grid-row:1}#forcebtn{grid-column:3;grid-row:1}
+  .controls #turbo,.controls #spin,.controls #auto{grid-row:2}
+  #spin{width:68px;height:68px;font-size:16px}
+  .controls .tog{font-size:13px}
+  .hwhud{container-type:normal}
+  .hwtop{flex-direction:row;justify-content:center;background:none;border:0;padding:0}.hwtop b{font-size:16px}.chip{font-size:11px}
+  .hwrow{grid-template-columns:1fr 1fr}.hwbox b{font-size:10px}
+  #lives{gap:7px}#lives i{width:20px;height:20px}#hwtot .num{font-size:20px}
+  body.hw.ending #hwend{grid-area:end;justify-self:center;margin:0;padding:9px 34px;font-size:15px}
+}
+/* Hold & Win: only the active version's god (Standard has none), and no progress bars */
+body.hw .pot,body.hw .pips{visibility:hidden}
+body.hw[data-hwv=boost] .pot[data-k=boost],body.hw[data-hwv=bm] .pot[data-k=boost],body.hw[data-hwv=bs] .pot[data-k=boost],body.hw[data-hwv=bms] .pot[data-k=boost],
+body.hw[data-hwv=multi] .pot[data-k=multi],body.hw[data-hwv=bm] .pot[data-k=multi],body.hw[data-hwv=ms] .pot[data-k=multi],body.hw[data-hwv=bms] .pot[data-k=multi],
+body.hw[data-hwv=split] .pot[data-k=split],body.hw[data-hwv=bs] .pot[data-k=split],body.hw[data-hwv=ms] .pot[data-k=split],body.hw[data-hwv=bms] .pot[data-k=split]{visibility:visible}
+/* god strikes */
+.pot.smash,.pot.zap{position:relative;z-index:8}
+.pot.smash .sym{animation:smash .6s cubic-bezier(.4,0,.2,1)}
+@keyframes smash{0%{transform:scale(var(--s,.8))}38%{transform:translateY(-16%) scale(1.18) rotate(24deg)}55%{transform:translateY(8%) scale(1.3,1.05) rotate(-34deg);filter:drop-shadow(0 0 24px var(--c)) brightness(1.6)}72%{transform:translateY(4%) scale(1.18,1.12) rotate(-26deg)}100%{transform:scale(var(--s,.8))}}
+.pot.zap .sym{animation:zap .6s ease-out}
+@keyframes zap{0%{transform:scale(var(--s,.8))}22%{transform:translateY(-12%) scale(1.15) rotate(-10deg)}38%,62%{transform:translateY(-4%) scale(1.3) rotate(12deg);filter:drop-shadow(0 0 28px var(--c)) brightness(1.7)}100%{transform:scale(var(--s,.8))}}
+.impact{position:fixed;translate:-50% -50%;border-radius:50%;pointer-events:none;z-index:23;border:4px solid #fff;box-shadow:0 0 22px 8px var(--c),inset 0 0 24px 8px var(--c);animation:impact .45s ease-out forwards}
+@keyframes impact{from{transform:scale(.15);opacity:1}to{transform:scale(1.25);opacity:0}}
+.bolts{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:22;overflow:visible}
+.bolts polyline{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.bolts .glow{stroke:#2f8fff;stroke-width:14;opacity:.45}.bolts .mid{stroke:#7fd4ff;stroke-width:6}.bolts .core{stroke:#fff;stroke-width:2.5}
+.bolts.boost .glow{stroke:#9b3dff}.bolts.boost .mid{stroke:#d19bff}
+.bay.quake{animation:shake .08s linear 4}
+/* fed pot, and the Split wave */
+.pot.gulp .sym{animation:gulp .6s ease-out}
+.pot.lit .sym{animation:lit .35s}
+@keyframes lit{50%{filter:drop-shadow(0 0 14px var(--c)) brightness(1.3)}}
+.pot.gulp label{animation:fed .6s ease-out}
+@keyframes fed{0%,60%{background:var(--c);color:#fff;box-shadow:0 0 12px 3px var(--c)}}
+.wave{position:fixed;translate:-50% -50%;border-radius:50%;pointer-events:none;z-index:22;box-sizing:border-box;border:5px solid #d6ffe0;box-shadow:0 0 18px 8px #4fe07a,inset 0 0 40px 14px #4fe07a99}
+.cell.waved .sym{animation:waved .7s ease-out}
+/* a split prize shows as two coins, one up-left and one down-right */
+.cell.split2>.sym{position:absolute;width:68%;height:68%;animation:waved .7s ease-out,parta .45s cubic-bezier(.2,1.6,.4,1)}
+.cell.split2>.sym.a{left:0;top:3%}
+.cell.split2>.sym.b{right:0;bottom:0;z-index:2;animation-name:waved,partb}
+.cell.split2>.val.coin{font-size:5cqw}
+.cell.split2>.val.coin.jpcoin{font-size:4.4cqw}
+.cell.split2>.val.coin.a{left:34%;top:37%}
+.cell.split2>.val.coin.b{left:66%;top:66%}
+@keyframes parta{from{translate:24% 21%}}
+@keyframes partb{from{translate:-24% -21%}}
+@keyframes waved{30%{filter:drop-shadow(0 0 14px #4fe07a) drop-shadow(0 0 26px #4fe07a) brightness(1.35);transform:scale(1.12)}}
+@media (prefers-reduced-motion:reduce){.pot.smash .sym,.pot.zap .sym,.bay.quake{animation:none}}
+</style></head><body>
+<div class="shade"></div>
+<main id="app">
+<div class="banner">BASE GAME + HOLD &amp; WIN · MATHS v0-0-8</div>
+<header><div class="logo"><img src="img/logo.webp" alt="Lightning Lemons 3x3"></div></header>
+<div class="jps"><div class="jp"><img src="img/jp_mini.webp" alt="MINI"><span></span></div><div class="jp"><img src="img/jp_minor.webp" alt="MINOR"><span></span></div><div class="jp"><img src="img/jp_major.webp" alt="MAJOR"><span></span></div><div class="jp"><img src="img/jp_mega.webp" alt="MEGA"><span></span></div></div>
+<div class="pots"><div class="pot" data-k="boost" data-step="0"><div class="pips"><i></i><i></i><i></i></div><label>BOOST</label></div><div class="pot" data-k="multi" data-step="0"><div class="pips"><i></i><i></i><i></i></div><label>MULTI</label></div><div class="pot" data-k="split" data-step="0"><div class="pips"><i></i><i></i><i></i></div><label>SPLIT</label></div></div>
+<div class="hwhud"><div class="hwtop"><b>HOLD &amp; WIN</b><span class="chip" id="hwvar" data-v="standard">STANDARD</span></div>
+<div class="hwrow"><div class="hwbox"><b>RESPINS</b><div id="lives"><i></i><i></i><i></i></div></div><div class="hwbox"><b>TOTAL</b><span id="hwtot"></span></div></div></div>
+<div class="stage"><div class="bay"><div class="grid"><div class="col" data-r="0"></div><div class="col" data-r="1"></div><div class="col" data-r="2"></div></div><svg class="linesvg" viewBox="0 0 300 300" preserveAspectRatio="none"></svg><div class="center" aria-live="polite"></div></div></div>
+<button class="primary" id="hwend">COLLECT</button>
+<div class="status" id="status" aria-live="polite">Press SPIN or the space bar</div>
+<div class="meters"><div class="m"><b>BALANCE</b><div class="step"><span id="bal"></span><button id="setbtn" aria-haspopup="menu" aria-expanded="false">SET</button></div></div><div class="m"><b>BET</b><span id="bet"></span></div><div class="m"><b>LAST WIN</b><span id="win"></span></div></div>
+<div class="controls"><button class="tog" id="mystery" aria-pressed="false">MYSTERY 5×+</button><button class="tog" id="forcebtn" aria-label="Force a spin outcome">FORCE</button><button class="tog" id="turbo">TURBO</button><button id="spin">SPIN</button><button class="tog" id="auto" aria-haspopup="menu" aria-expanded="false">AUTO</button></div>
+<nav class="panels"><button id="info">PAYTABLE</button><button id="maths">MATHS</button><button id="snd">SOUND</button></nav>
+</main>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+<script>
+const MATHS={"strips":{"RS1":[["LP1","LP2","LP1","HP1","HP1","LP4","LP4","LP1","LP3","LP1","HP1","HP1","HP1","LP2","HP2","LP4","WILD","HP5","HP4","WILD","LP4","LP4","HP2","LP2","LP1","LP3","LP1","HP3","HP3","HP1","LP4","HP1","HP2","LP2","LP1","LP3","HP4","LP2","LP1","LP3","LP1","LP2","LP1","LP3","LP1","HP4","HP1","LP2","HP3","HP2","LP2","LP1","LP3","LP1","LP2","LP1","LP3","LP1","LP2","LP1","LP3","LP1","LP2","LP1","LP3"],["HP5","WILD","LP3","LP1","LP1","HP3","LP1","LP4","LP2","LP2","HP3","COLLECT","LP3","LP1","LP4","LP2","HP1","LP1","COLLECT","LP1","LP3","LP1","LP3","HP5","LP3","LP1","LP4","LP4","HP4","LP2","LP2","LP2","LP2","LP2","COLLECT","HP1","LP3","LP1","LP3","LP1","LP4","LP2","HP3","LP4","COLLECT","LP1","WILD","HP4","LP2","LP1","LP3","HP2","HP2","COLLECT","LP2","HP1","LP1","HP2","COLLECT","LP3","LP1","LP4","LP4","LP2","LP1"],["LP1","HP1","LP2","LP4","LP1","LP1","HP1","LP2","LP1","LP1","HP1","LP2","LP2","LP1","LP1","HP1","LP2","LP4","LP1","LP1","HP1","LP2","LP3","LP3","LP3","LP3","LP3","LP3","LP2","LP4","LP1","LP1","LP3","LP2","LP2","LP1","HP2","HP3","WILD","HP2","HP5","LP1","LP1","HP3","HP4","HP3","WILD","HP2","HP4","HP1","LP3","LP2","LP4","LP1","LP1","LP4","LP4","LP4","LP1","LP1","HP1","LP2","LP2","LP4","LP1"]],"RS2":[["LP1","LP2","LP1","LP2","LP1","LP4","LP1","LP2","LP1","LP2","LP1","LP2","LP1","LP2","LP1","PRIZE","PRIZE","PRIZE","WILD","HP4","HP3","HP5","PRIZE","WILD","LP4","PRIZE","LP1","PRIZE","LP1","LP3","HP2","LP1","PRIZE","LP1","LP3","LP1","LP2","LP1","LP2","LP1","LP2","LP1","LP2","LP1","PRIZE","PRIZE","PRIZE","LP1","HP1","LP1","LP3","LP3","LP4","LP4","LP1","LP3","LP3","LP4","LP4","LP1","LP3"],["LP3","LP3","HP1","LP1","LP4","LP2","LP3","LP3","HP2","WILD","HP2","LP1","LP2","HP3","LP1","HP1","LP2","LP3","HP2","WILD","LP1","LP1","LP4","LP2","LP3","LP3","LP1","HP4","LP2","HP1","LP1","LP4","LP2","HP2","LP2","LP1","LP4","LP2","LP1","LP1","HP5","LP1","LP4","LP2","LP1","LP4","LP2"],["HP4","LP4","LP1","LP1","LP3","LP2","LP2","LP4","LP1","LP1","LP3","PRIZE","PRIZE","PRIZE","LP1","LP1","HP3","LP2","WILD","PRIZE","PRIZE","LP1","PRIZE","HP5","LP2","LP2","LP1","WILD","LP3","LP2","LP2","LP4","LP1","LP1","LP3","LP2","LP2","LP4","LP1","LP1","LP3","LP2","PRIZE","PRIZE","PRIZE","LP1","LP1","LP3","LP2","LP1","LP1","LP3","LP2","HP2","LP1","PRIZE","LP2","LP3","LP1","LP1","HP1"]],"RS3":[["PRIZE","PRIZE","PRIZE","HP3","LP2","PRIZE","HP2","LP2","PRIZE","PRIZE","LP2","PRIZE","PRIZE","PRIZE","LP2","LP2","PRIZE","PRIZE","HP3","LP2","PRIZE","LP4","LP2","PRIZE","LP2","LP4"],["LP1","COLLECT","HP1","LP3","COLLECT","LP1","HP5","COLLECT","LP3","LP4","COLLECT","LP4","LP1","COLLECT","LP2","LP4","COLLECT","LP4","LP3","COLLECT","LP2","LP1","COLLECT","HP1","HP1","COLLECT","HP4","HP1","COLLECT","LP2","LP2","COLLECT","LP1","HP5","COLLECT","LP3","LP2","COLLECT","HP2","LP1","COLLECT","LP1","LP2","COLLECT","HP2","LP3","COLLECT","LP4","HP4","COLLECT","HP2"],["PRIZE","PRIZE","PRIZE","HP3","LP1","PRIZE","HP1","LP1","PRIZE","PRIZE","LP1","PRIZE","PRIZE","PRIZE","LP1","LP1","PRIZE","PRIZE","HP3","LP1","PRIZE","LP3","LP1","PRIZE","LP1","LP3"]],"RS4":[["PRIZE","PRIZE","PRIZE","HP3","LP1","PRIZE","HP1","LP2","PRIZE","PRIZE","LP1","PRIZE","PRIZE","PRIZE","LP2","LP2","PRIZE","PRIZE","HP3","LP1","PRIZE","LP4","LP1","PRIZE","LP2","LP3"],["LP1","COLLECT","HP1","LP3","COLLECT","LP1","HP5","COLLECT","LP3","LP4","COLLECT","LP4","LP1","COLLECT","LP2","LP4","COLLECT","LP4","LP3","COLLECT","LP2","LP1","COLLECT","HP1","HP1","COLLECT","HP4","HP1","COLLECT","LP2","LP2","COLLECT","LP1","HP3","COLLECT","LP3","LP2","COLLECT","HP2","LP1","COLLECT","LP1","LP2","COLLECT","HP2","LP3","COLLECT","LP4","HP4","COLLECT","HP2"],["HP1","HP2","LP1","LP2","LP2","HP2","HP4","LP1","HP2","LP1","LP1","HP1","LP3","HP1","LP1","LP2","WILD","LP2","LP3","HP4","HP4","LP4","LP1","HP2","HP1","LP4","LP4","LP4","LP4","LP1","LP1","HP2","HP2","HP2","HP2","HP2","HP1","LP4","LP4","LP3","LP3","LP2","LP2","LP1","LP1","HP5","HP5","HP4","HP3","HP3","HP3","HP2","HP1","HP1","LP4","LP3","LP3","LP1","LP1","LP1","LP1","LP2","LP3","LP3","HP3"]],"RS5":[["HP4","LP4","LP4","LP1","LP4","LP2","LP1","LP4","LP1","LP4","HP2","HP1","LP1","LP1","LP4","LP3","LP2","LP2","LP1","LP1","HP1","HP1","LP2","LP1","LP1","HP5","LP3","HP1","LP1","LP4","HP4","LP4","HP1","HP1","HP2","HP4","HP4","LP1","LP1","LP2","LP2","LP3","LP3","LP4","HP1","HP1","HP1","HP1","HP2","HP2","HP2","HP2","HP2","HP3","WILD","HP3","HP2","HP2","HP1","LP4","LP3","LP3","LP2","LP2","LP1"],["LP1","COLLECT","HP1","LP3","COLLECT","LP1","HP5","COLLECT","LP3","LP4","COLLECT","LP4","LP1","COLLECT","LP2","LP4","COLLECT","LP4","LP3","COLLECT","LP2","LP1","COLLECT","HP1","HP1","COLLECT","HP4","HP1","COLLECT","LP2","LP2","COLLECT","LP1","HP3","COLLECT","LP3","LP2","COLLECT","HP2","LP1","COLLECT","LP1","LP2","COLLECT","HP2","LP3","COLLECT","LP4","HP4","COLLECT","HP2"],["PRIZE","PRIZE","PRIZE","HP3","LP1","PRIZE","HP1","LP2","PRIZE","PRIZE","LP1","PRIZE","PRIZE","PRIZE","LP2","LP2","PRIZE","PRIZE","HP3","LP1","PRIZE","LP4","LP1","PRIZE","LP2","LP3"]]},"weights":{"RS1":5000,"RS2":7000,"RS3":120,"RS4":240,"RS5":240},"pay":{"WILD":500,"HP5":250,"HP4":100,"HP3":75,"HP2":50,"HP1":25,"LP4":20,"LP3":15,"LP2":10,"LP1":5},"lines":[[1,1,1],[0,0,0],[2,2,2],[0,1,2],[2,1,0]],"coins":[[1,3400],[2,2200],[3,600],[4,200],[5,100],[6,20],[7,20],[8,50],[10,150],[25,34],[50,13],[100,7]],"ladder":[1,2,3,4,5,6,7,8,10,25,50,100],"collectBonus":{"1":[[0,900],[1,200],[2,200],[4,200]],"2":[[0,600],[1,100],[2,100],[4,100],[3,100],[5,100],[6,100]],"3":[[0,525],[1,50],[2,50],[4,50],[3,75],[5,75],[6,75],[7,150]]},"collectTargets":{"1_1":[100,0,0],"1_2":[50,50,0],"1_3":[30,35,35],"2_1":[100,0,0],"2_2":[50,50,0],"2_3":[30,35,35],"3_2":[50,50,0],"3_3":[30,35,35],"5_2":[50,50,0],"5_3":[30,35,35],"6_2":[50,50,0],"6_3":[30,35,35],"7_3":[30,35,35]},"multis":[[2,60],[3,35],[4,5]],"boosts":[[1,50],[2,30],[3,15],[4,5]],"jackpotNames":{"10":"MINI","25":"MINOR","50":"MAJOR","100":"MEGA"},"ints":{"numReels":3,"numRows":3,"collectReel":1,"holdAndWinReels":3,"holdAndWinRows":4,"holdAndWinRespins":3,"holdAndWinMaxExtraCollectors":3,"holdAndWinPhaseWeightTotal":100,"splitCopies":2,"holdAndWinBoostCells":4,"holdAndWinMultiplierCells":4,"holdAndWinSplitCopies":2},"hw":{"phases":[100,100,100,80,70,60,50,40,30,30,30,30],"coins":[[1,601],[2,280],[3,75],[4,25],[5,10],[6,5],[7,2],[8,2]],"newCollector":[[1,800],[0,9200]],"respinUsed":[[1,2],[2,3],[3,5]],"coinValue":[[1,3400],[2,2200],[3,600],[4,200],[5,100],[6,20],[7,20],[8,50],[10,150],[25,34],[50,13],[100,7]],"splitSpin":[[0,50],[1,50]],"boostSteps":[[1,50],[2,30],[3,15],[4,5]],"multiplier":[[2,60],[3,35],[4,5]],"ladder":[1,2,3,4,5,6,7,8,10,25,50,100],"variantByCount":{"2":[[0,55],[1,10],[2,10],[4,10],[3,5],[5,5],[6,5],[7,0]],"3":[[0,29],[1,15],[2,15],[4,15],[3,7],[5,7],[6,7],[7,5]],"4":[[0,15],[1,15],[2,15],[4,15],[3,10],[5,10],[6,10],[7,10]],"5":[[0,0],[1,15],[2,15],[4,15],[3,15],[5,15],[6,15],[7,10]],"6":[[0,0],[1,10],[2,10],[4,10],[3,15],[5,15],[6,15],[7,25]]}},"ref":{"lines":0.24597,"cash":0.06911,"bonus":0.18389,"trigger":0.06417,"base":0.56314,"feature":0.37891,"total":0.958,"hw":{"standard":22.364573,"boost":37.300912,"multi":38.578888,"split":33.546859,"bm":64.344074,"bs":55.951369,"ms":57.868332,"bms":96.516111,"avg":39.785872,"target":41.460241,"rtp":0.37891},"version":"0.0.8","boost":0.02705,"multi":0.0283,"split":0.02492,"bm":0.02838,"bs":0.02516,"ms":0.02623,"bms":0.02385,"oneSide":0.0380952380952381,"trigHit":0.009523809523809525}};
+/* ===== Maths engine: pure, no DOM. Data from LightningLemon Maths v0-0-8.xlsx (Sim Data tab) ===== */
+const Engine = (() => {
+  const M = MATHS;                       // injected at build time
+  const COIN_BET = 10;                   // minBet: one coin of a line pay is 1/10 of the total bet
+  const LINES = M.lines;                 // row index per reel
+  const SETS = Object.keys(M.weights).filter(k => M.weights[k] > 0);
+  const SET_TOTAL = SETS.reduce((a,k) => a + M.weights[k], 0);
+  const COIN_TOTAL = M.coins.reduce((a,c) => a + c[1], 0);
+  const AVG_COIN = M.coins.reduce((a,c) => a + c[0]*c[1], 0) / COIN_TOTAL;
+  const COLLECT_BONUS = { none: 0, boost: 1, multiplier: 2, split: 4 };
+  const BONUS_NAMES = ['none','boost','multiplier','boost+multiplier','split','boost+split','multiplier+split','boost+multiplier+split'];
+  const BONUS_WEIGHTS = M.collectBonus;  // collectBonus1..3 bitmask weights by number of prizes in view
+  const TARGET_WEIGHTS = M.collectTargets;
+  const MULTIS = M.multis, BOOSTS = M.boosts, LADDER = M.ladder, SPLIT_COPIES = M.ints.splitCopies;
+  const JP_NAMES = M.jackpotNames;       // 10/25/50/100 are the MINI/MINOR/MAJOR/MEGA values
+  const HW = M.hw, HW_ROWS = M.ints.holdAndWinRows, HW_REELS = M.ints.holdAndWinReels, COLLECT_REEL = M.ints.collectReel;
+  const VARIANTS = ['standard','boost','multi','bm','split','bs','ms','bms'];   // H&W weight table outcomes 0..7 (bitmask: boost=1, multi=2, split=4)
+  const boosted = (value, steps, ladder = LADDER) => {    // the prize value `steps` places above on the list, capped at the top
+    const i = ladder.indexOf(value); if (i < 0) throw new Error('value not on ladder');
+    return ladder[Math.min(i + steps, ladder.length - 1)];
+  };
 
-      <div class="reel-bay" id="reelBay">
-        <img class="reel-frame" id="reelFrame" src="assets/reel-frame-base.svg" alt="" draggable="false" />
-        <div class="grid" id="grid" style="--rows: 3" data-reels="3" data-rows="3"></div>
-        <div class="row-block" id="rowBlock" hidden aria-hidden="true"></div>
+  function cryptoRng() {
+    const buf = new Uint32Array(4096); let i = buf.length;
+    return n => {                         // unbiased integer in [0,n)
+      const lim = 4294967296 - (4294967296 % n);
+      for (;;) {
+        if (i >= buf.length) { crypto.getRandomValues(buf); i = 0; }
+        const v = buf[i++]; if (v < lim) return v % n;
+      }
+    };
+  }
+  function pick(rng, list, wi) {
+    let t = 0; for (const e of list) t += e[wi];
+    let r = rng(t); for (const e of list) { r -= e[wi]; if (r < 0) return e; }
+    throw new Error('pick');
+  }
+  function pickTargetCount(rng, weights) {
+    const total = weights.reduce((a, w) => a + w, 0);
+    if (total <= 0) throw new Error('collectTargets total weight <= 0');
+    let r = rng(total);
+    for (let i = 0; i < weights.length; i++) { r -= weights[i]; if (r < 0) return i + 1; }
+    throw new Error('pickTargetCount');
+  }
+  function shuffle(rng, arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = rng(i + 1);
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+  function chooseSet(rng) {
+    let r = rng(SET_TOTAL); for (const k of SETS) { r -= M.weights[k]; if (r < 0) return k; }
+    throw new Error('set');
+  }
+  const isSpecial = s => s === 'PRIZE' || s === 'COLLECT';
 
-        <div class="hw-lives" id="hwLives" hidden aria-hidden="true">
-          <div class="hw-lives-title">HOLD &amp; WIN</div>
-          <div class="hw-lives-meta" id="hwGridLabel">3×4</div>
-          <div class="hw-pips" id="hwPips"></div>
-        </div>
+  function evalLines(g) {
+    const wins = []; let coins = 0;
+    for (let l = 0; l < LINES.length; l++) {
+      const a = g[0][LINES[l][0]], b = g[1][LINES[l][1]], c = g[2][LINES[l][2]];
+      if (isSpecial(a) || isSpecial(b) || isSpecial(c)) continue;
+      let sym = 'WILD', ok = true;
+      for (const s of [a,b,c]) {
+        if (s === 'WILD') continue;
+        if (sym === 'WILD') sym = s; else if (sym !== s) { ok = false; break; }
+      }
+      if (!ok) continue;
+      wins.push({ line: l, sym, coins: M.pay[sym] }); coins += M.pay[sym];
+    }
+    return { wins, coins };
+  }
 
-        <div class="center-win" id="centerWin" hidden aria-live="polite"></div>
-        <div class="end-collect" id="endCollect" hidden>
-          <div class="end-collect-amount" id="endCollectAmount">0×</div>
-          <div class="end-collect-hint">Click to continue</div>
-        </div>
-      </div>
-    </div>
+  function windowAt(set, stops) {
+    return M.strips[set].map((s, r) => [0,1,2].map(k => s[(stops[r] + k) % s.length]));
+  }
 
-    <p class="status-line" id="statusLine" role="status">Ready — press SPIN</p>
+  /* One complete base-game outcome (v0-0-7). All win figures are x total bet. */
+  function spin(rng) {
+    const set = chooseSet(rng);
+    const stops = M.strips[set].map(s => rng(s.length));
+    const grid = windowAt(set, stops);
+    const lines = evalLines(grid);
+    const prizes = [];
+    for (const reel of [0,2]) for (let row = 0; row < 3; row++)
+      if (grid[reel][row] === 'PRIZE') prizes.push({ reel, row, boosted: false, multiplied: false });
+    const collectRow = grid[1].indexOf('COLLECT');
+    const n1 = prizes.some(p => p.reel === 0), n3 = prizes.some(p => p.reel === 2);
+    const out = { set, stops, grid, lines, lineX: lines.coins / COIN_BET, prizes, collectRow,
+      hwTrigger: false, collectType: 'none', bonusMask: 0, bonus: 'none', multi: 1, steps: 0, splitCopies: 1, collectX: 0, featureX: 0, feature: null };
+    if (collectRow >= 0 && prizes.length) {
+      for (const p of prizes) { p.value = pick(rng, M.coins, 1)[0]; p.final = p.value; }
+      if (n1 && n3) {
+        out.hwTrigger = true;
+        out.collectType = 'holdAndWinTrigger';
+      } else {
+        const mask = pick(rng, BONUS_WEIGHTS[prizes.length], 1)[0];
+        out.bonusMask = mask;
+        out.bonus = BONUS_NAMES[mask];
+        out.collectType = mask === 0 ? 'standard' : 'bonus';
+        if (mask & (COLLECT_BONUS.boost | COLLECT_BONUS.multiplier)) {
+          const tw = TARGET_WEIGHTS[`${mask}_${prizes.length}`];
+          if (!tw) throw new Error(`Missing collectTargets for ${mask}_${prizes.length}`);
+          const t = Math.min(prizes.length, pickTargetCount(rng, tw));
+          const idxs = shuffle(rng, prizes.map((_, i) => i)).slice(0, t);
+          for (const idx of idxs) {
+            prizes[idx].boosted = !!(mask & COLLECT_BONUS.boost);
+            prizes[idx].multiplied = !!(mask & COLLECT_BONUS.multiplier);
+          }
+        }
+        // Apply in fixed order: BOOST -> MULTI -> SPLIT
+        if (mask & COLLECT_BONUS.boost) {
+          out.steps = pick(rng, BOOSTS, 1)[0];
+          for (const p of prizes) if (p.boosted) p.final = boosted(p.value, out.steps);
+        }
+        if (mask & COLLECT_BONUS.multiplier) {
+          out.multi = pick(rng, MULTIS, 1)[0];
+          for (const p of prizes) if (p.multiplied) p.final = p.final * out.multi;
+        }
+        if (mask & COLLECT_BONUS.split) {
+          out.splitCopies = SPLIT_COPIES;
+        }
+      }
+      out.collectX = prizes.reduce((a,p) => a + p.final, 0) * out.splitCopies;
+    }
+    out.totalX = out.lineX + out.collectX;
+    return out;
+  }
 
-    <div class="controls" id="controls">
-      <button type="button" class="btn btn-turbo" id="turboBtn" aria-pressed="false">TURBO</button>
-      <button type="button" class="btn btn-spin" id="spinBtn">SPIN</button>
-      <button type="button" class="btn btn-auto" id="autoBtn" aria-haspopup="true" aria-expanded="false">AUTO ▾</button>
-    </div>
+  /* Overall Hold & Win version weights: each trigger prize count (2 to 6), weighted by how often that count triggers, times its holdAndWinVariantN table. */
+  function hwVariantWeights() {
+    const counts = { 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+    for (const set of SETS) {
+      const st = M.strips[set];
+      const win = st.map(s => s.map((_, i) => [0,1,2].map(k => s[(i+k) % s.length])));
+      const N = st[0].length * st[1].length * st[2].length;
+      const p = M.weights[set] / SET_TOTAL / N;
+      for (const a of win[0]) for (const b of win[1]) for (const c of win[2]) {
+        if (!b.includes('COLLECT')) continue;
+        const n = a.filter(x => x === 'PRIZE').length + c.filter(x => x === 'PRIZE').length;
+        if (a.includes('PRIZE') && c.includes('PRIZE') && counts[n] != null) counts[n] += p;
+      }
+    }
+    const marg = [0,0,0,0,0,0,0,0];
+    for (const n of [2,3,4,5,6]) {
+      const table = HW.variantByCount[n];
+      if (!table) throw new Error('Missing holdAndWinVariant' + n + ' table');
+      const tw = table.reduce((s,e) => s + e[1], 0);
+      if (!(tw > 0)) throw new Error('holdAndWinVariant' + n + ' has no weight');
+      for (const [m, w] of table) {
+        if (m < 0 || m > 7) throw new Error('holdAndWinVariant' + n + ' outcome ' + m + ' is not a version');
+        marg[m] += counts[n] * w / tw;
+      }
+    }
+    return marg.map((w, m) => [m, w]);
+  }
 
-    <div class="panels" id="panels">
-      <button type="button" class="btn btn-panel" id="payBtn">PAYTABLE</button>
-      <button type="button" class="btn btn-panel" id="forceWinBtn" title="Debug">FORCE LINE</button>
-      <button type="button" class="btn btn-panel" id="forceCollectBtn" title="Debug">FORCE COLLECT</button>
-      <button type="button" class="btn btn-panel" id="forceHwBtn" title="Debug">FORCE H&amp;W</button>
-    </div>
-  </div>
+  /* The Hold & Win feature, played after the base spin `o` has triggered it. Mirrors HoldAndWinLogic.cpp (v0-0-8, commit a077cd4).
+     The version is drawn from holdAndWinVariantN, where N is the number of prizes that triggered the feature (2 to 6).
+     8 version combinations (bitmask: boost=1, multi=2, split=4); Boost and Multi cells are re-selected afresh every spin.
+     A forced version skips the draw, so the version forces still override the count table. */
+  function feature(o, rng, forcedVariant) {
+    let variantNo = forcedVariant;
+    if (variantNo == null) {
+      const n = o.prizes ? o.prizes.length : 0;
+      const table = HW.variantByCount[n];
+      if (!table) throw new Error('No Hold & Win variant table for ' + n + ' trigger prizes');
+      variantNo = pick(rng, table, 1)[0];
+    }
+    if (!Number.isInteger(variantNo) || variantNo < 0 || variantNo > 7) throw new Error('Hold & Win variant ' + variantNo + ' is not a version (0 to 7)');
+    const variant = VARIANTS[variantNo];
+    const hasB = !!(variantNo & COLLECT_BONUS.boost), hasM = !!(variantNo & COLLECT_BONUS.multiplier), hasS = !!(variantNo & COLLECT_BONUS.split);
+    const cells = []; for (let reel = 0; reel < HW_REELS; reel++) if (reel !== COLLECT_REEL) for (let row = 0; row < HW_ROWS; row++) cells.push({ reel, row });
+    const same = (a, b) => a.reel === b.reel && a.row === b.row;
+    const collectors = [{ row: o.collectRow, total: o.collectX }];
+    let boostMarks = [], multiMarks = [];
+    const topUpList = (list, target) => {
+      const free = cells.filter(c => !list.some(m => same(m, c)));
+      while (list.length < target) list.push(free.splice(rng(free.length), 1)[0]);
+    };
+    const topUp = () => {
+      if (hasB) topUpList(boostMarks, M.ints.holdAndWinBoostCells);
+      if (hasM) topUpList(multiMarks, M.ints.holdAndWinMultiplierCells);
+    };
+    topUp();
+    const F = {
+      variant, variantNo, trigger: o.collectX,
+      startBoostMarks: boostMarks.map(m => ({ ...m })), startMultiMarks: multiMarks.map(m => ({ ...m })),
+      startCollectors: collectors.map(c => ({ ...c })), phases: [], endDead: M.ints.holdAndWinRespins
+    };
+    for (let n = 1; n <= HW.phases.length && rng(M.ints.holdAndWinPhaseWeightTotal) < HW.phases[n-1]; n++) {
+      const respinUsed = pick(rng, HW.respinUsed, 1)[0];
+      const ph = {
+        n, dead: respinUsed - 1,
+        boostMarksBefore: boostMarks.map(m => ({ ...m })), multiMarksBefore: multiMarks.map(m => ({ ...m })),
+        newCollector: null, coins: [], boostSteps: 0, multi: 0, splitCopies: 1
+      };
+      if (collectors.length < Math.min(1 + M.ints.holdAndWinMaxExtraCollectors, HW_ROWS) && pick(rng, HW.newCollector, 1)[0] === 1) {
+        const free = []; for (let row = 0; row < HW_ROWS; row++) if (!collectors.some(c => c.row === row)) free.push(row);
+        ph.newCollector = free[rng(free.length)]; collectors.push({ row: ph.newCollector, total: 0 });
+      }
+      const free = cells.slice(), count = pick(rng, HW.coins, 1)[0];
+      for (let i = 0; i < count; i++) {
+        const cell = free.splice(rng(free.length), 1)[0], v = pick(rng, HW.coinValue, 1)[0];
+        ph.coins.push({ reel: cell.reel, row: cell.row, start: v, value: v, boostedValue: 0, boostSteps: 0, multi: 0 });
+      }
+      // Fixed v0-0-8 order: BOOST -> MULTI -> re-select marks afresh -> SPLIT
+      if (hasB) {
+        let steps = 0;
+        for (const coin of ph.coins) {
+          const mi = boostMarks.findIndex(m => same(m, coin)); if (mi < 0) continue;
+          steps ||= pick(rng, HW.boostSteps, 1)[0];
+          coin.boostSteps = steps;
+          coin.value = boosted(coin.start, steps, HW.ladder);
+          coin.boostedValue = coin.value;
+          boostMarks.splice(mi, 1);
+        }
+        ph.boostSteps = steps;
+      }
+      if (hasM) {
+        let mult = 0;
+        for (const coin of ph.coins) {
+          const mi = multiMarks.findIndex(m => same(m, coin)); if (mi < 0) continue;
+          mult ||= pick(rng, HW.multiplier, 1)[0];
+          coin.multi = mult;
+          coin.value *= mult; // after any boost
+          multiMarks.splice(mi, 1);
+        }
+        ph.multi = mult;
+      }
+      // Every spin selects its marks afresh, whether or not they were hit.
+      boostMarks = []; multiMarks = []; topUp();
+      if (hasS && pick(rng, HW.splitSpin, 1)[0] === 1) ph.splitCopies = M.ints.holdAndWinSplitCopies;
+      const phaseValue = ph.coins.reduce((a,c) => a + c.value, 0) * ph.splitCopies;
+      for (const c of collectors) c.total += phaseValue;
+      ph.phaseValue = phaseValue;
+      ph.boostMarksAfter = boostMarks.map(m => ({ ...m })); ph.multiMarksAfter = multiMarks.map(m => ({ ...m }));
+      ph.collectors = collectors.map(c => ({ ...c }));
+      F.phases.push(ph);
+    }
+    F.collectors = collectors.map(c => ({ ...c }));
+    F.total = collectors.reduce((a,c) => a + c.total, 0);
+    F.featureX = F.total - o.collectX;
+    return F;
+  }
 
-  <div id="setBalMenu" class="dropdown-menu" hidden role="menu" aria-label="Set balance">
-    <button type="button" data-set="50" role="menuitem">50× BET</button>
-    <button type="button" data-set="100" role="menuitem">100× BET</button>
-    <button type="button" data-set="200" role="menuitem">200× BET</button>
-    <button type="button" data-set="500" role="menuitem">500× BET</button>
-    <button type="button" data-set="unlimited" role="menuitem">Unlimited</button>
-    <button type="button" data-set="auto" role="menuitem">AUTO…</button>
-  </div>
-  <div id="autoMenu" class="dropdown-menu" hidden role="menu" aria-label="Autoplay">
-    <button type="button" data-auto="10" role="menuitem">10</button>
-    <button type="button" data-auto="20" role="menuitem">20</button>
-    <button type="button" data-auto="50" role="menuitem">50</button>
-    <button type="button" data-auto="100" role="menuitem">100</button>
-    <button type="button" data-auto="stop" role="menuitem">STOP</button>
-  </div>
-  <dialog id="payDialog" class="pay-dialog">
-    <form method="dialog">
-      <h2>Paytable (stub)</h2>
-      <ul>
-        <li><strong>5 paylines</strong> — 3-oak only (not ways)</li>
-        <li><strong>WILD</strong> 500 · HP5 250 · HP4 100 · HP3 75 · HP2 50 · HP1 25</li>
-        <li><strong>LP4–LP1</strong> 20 / 15 / 10 / 5 coins (× betMultiplier)</li>
-        <li><strong>Reels 1&amp;3</strong> fruits + PRIZE · <strong>Reel 2</strong> fruits + COLLECT</li>
-        <li><strong>PRIZE</strong> ladder 1–8,10,25,50,100 → display 1–8 / MINI / MINOR / MAJOR / MEGA</li>
-        <li><strong>Collect</strong> one side; bonus MULTI / BOOST / SPLIT · both sides → Hold &amp; Win</li>
-        <li><strong>Hold &amp; Win</strong> 3×4, 3 lives; prizes feed collectors then clear</li>
-      </ul>
-      <p>Integer coins; minBet / BET = 10 ($0.10). Method stub only — not certified RTP.</p>
-      <button value="ok" class="btn">Close</button>
-    </form>
-  </dialog>
+  /* A complete round: base spin, and the feature if it triggered. */
+  function complete(o, rng, forcedVariant) {
+    if (o.hwTrigger && !o.feature) { o.feature = feature(o, rng, forcedVariant); o.featureX = o.feature.featureX; }
+    o.totalX = o.lineX + o.collectX + o.featureX;
+    return o;
+  }
+  const play = (rng, forcedVariant) => complete(spin(rng), rng, forcedVariant);
 
-  <script type="module" src="js/main.js"></script>
-</body>
-</html>
+  /* Exact base-game RTP by full enumeration of every reel stop combination (v0-0-7). The feature is not included. */
+  function exact() {
+    const R = { lines: 0, std: 0, boost: 0, multi: 0, split: 0, bm: 0, bs: 0, ms: 0, bms: 0, bonusTotal: 0, trigger: 0, pCollect: 0, pBonusCollect: 0, pStdCollect: 0, pBonus: 0, hit: 0 };
+    const mean = (l, wi) => l.reduce((a,e) => a + e[0]*e[wi], 0) / l.reduce((a,e) => a + e[wi], 0);
+    const eMulti = mean(MULTIS,1);
+    const eBoosted = M.coins.reduce((s,c) => s + c[1] * BOOSTS.reduce((t,b) => t + b[1] * boosted(c[0], b[0]), 0), 0)
+      / COIN_TOTAL / BOOSTS.reduce((s,b) => s + b[1], 0);
+    const meanTargets = (mask, n) => {
+      const tw = TARGET_WEIGHTS[`${mask}_${n}`];
+      const tot = tw.reduce((a,w) => a + w, 0);
+      return tw.reduce((a,w,i) => a + (i + 1) * w, 0) / tot;
+    };
+    const keyByMask = { 0: 'std', 1: 'boost', 2: 'multi', 3: 'bm', 4: 'split', 5: 'bs', 6: 'ms', 7: 'bms' };
+    for (const set of SETS) {
+      const st = M.strips[set];
+      const win = st.map(s => s.map((_, i) => [0,1,2].map(k => s[(i+k) % s.length])));
+      const info = win.map(w => w.map(c => ({ c, n: c.filter(x => x === 'PRIZE').length, col: c.includes('COLLECT') })));
+      const N = st[0].length * st[1].length * st[2].length;
+      const p = M.weights[set] / SET_TOTAL / N;
+      for (const a of info[0]) for (const b of info[1]) for (const c of info[2]) {
+        const coins = evalLines([a.c,b.c,c.c]).coins;
+        R.lines += p * coins / COIN_BET;
+        const n = a.n + c.n;
+        if (coins || (b.col && n)) R.hit += p;
+        if (!b.col || !n) continue;
+        if (a.n && c.n) { R.pBonus += p; R.trigger += p * n * AVG_COIN; continue; }
+        R.pCollect += p;
+        const bw = BONUS_WEIGHTS[n], T = bw.reduce((s,e) => s + e[1], 0);
+        for (const [mask, wt] of bw) {
+          if (!wt) continue;
+          const q = wt / T;
+          if (mask === 0) R.pStdCollect += p * q;
+          else R.pBonusCollect += p * q;
+          let expSum;
+          if (mask === 0) expSum = n * AVG_COIN;
+          else if (mask === 4) expSum = n * AVG_COIN * SPLIT_COPIES;
+          else {
+            const eT = meanTargets(mask, n);
+            const hasB = !!(mask & 1), hasM = !!(mask & 2), hasS = !!(mask & 4);
+            const eTarg = hasB && hasM ? eBoosted * eMulti : hasB ? eBoosted : AVG_COIN * eMulti;
+            expSum = (eT * eTarg + (n - eT) * AVG_COIN) * (hasS ? SPLIT_COPIES : 1);
+          }
+          R[keyByMask[mask]] += p * q * expSum;
+        }
+      }
+    }
+    R.bonusTotal = R.boost + R.multi + R.split + R.bm + R.bs + R.ms + R.bms;
+    R.total = R.lines + R.std + R.bonusTotal + R.trigger;
+    return R;
+  }
+
+  return { COIN_BET, LINES, COLLECT_BONUS, BONUS_NAMES, BONUS_WEIGHTS, TARGET_WEIGHTS, MULTIS, BOOSTS, LADDER, JP_NAMES, SPLIT_COPIES, VARIANTS, HW, HW_ROWS, HW_REELS, COLLECT_REEL,
+    boosted, shuffle, M, spin, feature, complete, play, exact, evalLines, windowAt, cryptoRng, AVG_COIN, hwVariantWeights };
+})();
+if (typeof module !== 'undefined') module.exports = Engine;
+
+/* ===== Supplied art (img/ folder, prepared from the Art folder) ===== */
+const Art = (() => {
+  const COL = { multi: '#47b8ff', split: '#4fe07a', boost: '#c47bff' };
+  const img = (file, alt) => `<img class="sym" src="img/${file}.webp" alt="${alt}" draggable="false">`;
+  const S = {};
+  for (const k of ['WILD','HP5','HP4','HP3','HP2','HP1','LP4','LP3','LP2','LP1']) S[k] = img(k, k);
+  S.COLLECT = img('collect', 'Collect');
+  for (const k of Object.keys(COL)) S['PRIZE_' + k] = img('prize_' + k, k + ' Instant Prize');   // coin colour matches its lemon god
+  const GOD = { multi: 'Zeus', split: 'Ares', boost: 'Hephaestus' };
+  const god = k => img('god_' + k, GOD[k]);
+  const frame = (rows = 3) => `<img class="frame" src="img/frame${rows > 3 ? 4 : 3}.webp" alt="">`;
+  /* gold numerals from Numbers.png; characters it lacks ($, ×, +) are drawn to match */
+  const GLYPH = { '.': 'dot', ',': 'comma' };
+  const num = t => `<span class="num" role="img" aria-label="${t}">${[...String(t)].map(c => /[0-9.,]/.test(c) ? `<img src="img/n${GLYPH[c] || c}.webp" alt="">` : `<b>${c}</b>`).join('')}</span>`;
+  return { S, god, frame, num, COL };
+})();
+
+/* ===== Presentation. The outcome is fixed by Engine.play before anything animates. ===== */
+(() => {
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const rng = Engine.cryptoRng();
+const KINDS = ['multi','split','boost'];
+const SHOW = ['boost','multi','split'];   // on-screen order: purple, blue, green
+const NAMES = { multi: 'MULTI', split: 'SPLIT', boost: 'BOOST' };
+const BET = 100;                      // stake in integer coins ($1.00); used for debit, SET and N× labels
+const COIN_DOLLARS = 0.01;            // 1 coin = 1¢
+const SET_MULTS = [50,100,200,500,1000], DEFAULT_MULT = 1000, AUTO_COUNTS = [10,20,50,100];
+const POT_STEPS = [6,16,30];          // presentation only: feeds needed per growth stage
+const BIG = [[100,'EPIC WIN'],[40,'MEGA WIN'],[15,'BIG WIN']];
+const SYMNAME = { WILD:'Wild Lemon', HP5:'Triple 7', HP4:'Horseshoe', HP3:'Bells', HP2:'Star', HP1:'Bar', LP4:'Plum', LP3:'Orange', LP2:'Lemon', LP1:'Cherry' };
+const JACKPOTS = [10,25,50,100];      // MINI, MINOR, MAJOR, MEGA coin values
+const HW_SPIN = 950;                  // Hold & Win respin spin time (ms): the same as the base game's turbo reel spin
+const HW_FAST = 2/3;                  // Hold & Win coin collect flights run 50% faster (duration × 2/3)
+const COIN_SLOW = 1.5;                  // every coin animation takes this many times longer
+const VARNAME = {
+  standard: 'STANDARD', boost: 'BOOST', multi: 'MULTI', bm: 'BOOST + MULTI',
+  split: 'SPLIT', bs: 'BOOST + SPLIT', ms: 'MULTI + SPLIT', bms: 'BOOST + MULTI + SPLIT'
+};
+const hwGods = mask => ['boost', 'multi', 'split'].filter(k => mask & Engine.COLLECT_BONUS[k === 'multi' ? 'multiplier' : k]);
+
+const MYSTERY_MIN = 5, MYSTERY_KEY = 'll_mystery_coins';
+const loadMystery = () => { try { return localStorage.getItem(MYSTERY_KEY) === '1'; } catch { return false; } };
+const saveMystery = on => { try { localStorage.setItem(MYSTERY_KEY, on ? '1' : '0'); } catch {} };
+
+const state = { balance: DEFAULT_MULT*BET, balanceUnlimited: false, lastWin: 0, busy: false, turbo: false, sound: true, mystery: loadMystery(),
+  autoRunning: false, autoLeft: 0, autoTotal: 0, autoPreset: 0,
+  pots: { multi: 0, split: 0, boost: 0 }, force: null,
+  stats: { spins: 0, staked: 0, lines: 0, collect: 0, feature: 0, hits: 0, collects: 0, mods: 0, bonus: 0, best: 0, std: 0, boostV: 0, multiV: 0, splitV: 0 } };
+const fmt = n => n.toLocaleString('en-GB');
+const formatMoney = coins => '$' + ((Number(coins) || 0) * COIN_DOLLARS).toFixed(2);   // Balance, Bet, Last Win, jackpot meters
+const fx = x => (Number.isInteger(x) ? x : x.toFixed(1)) + '×';                          // reel coins, collect, win parts
+const jpName = v => Engine.JP_NAMES[v];
+const setNum = (el, t) => { el.innerHTML = Art.num(t); };
+const coinText = (v, labelVal = v) => (jpName(labelVal) ? `<img class="jpt" src="img/jpt_${jpName(labelVal).toLowerCase()}.webp" alt="${jpName(labelVal)}">` : '') + Art.num(fx(v));   // jackpot label matches landed value, updated to new tier on BOOST (preserved on MULTI/SPLIT)
+function setCoin(el, v, labelVal = v) { el.innerHTML = coinText(v, labelVal); el.classList.toggle('jpcoin', !!jpName(labelVal)); }
+
+/* ---------- sound ---------- */
+let ac;
+function beep(f, d = .08, type = 'triangle', vol = .06, when = 0) {
+  if (!state.sound) return;
+  try {
+    ac ||= new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + when;
+    o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d);
+  } catch (e) {}
+}
+const jingle = (notes, gap = .09) => notes.forEach((f,i) => beep(f, .18, 'triangle', .07, i*gap));
+
+/* ---------- timing: pass standard durations, turbo divides by 3 here only ---------- */
+const pace = () => 3;                     // prize movements and presentation always run at turbo speed; the TURBO button now only speeds up the base game reels
+const delay = ms => new Promise(r => setTimeout(r, ms / pace()));
+const realDelay = ms => new Promise(r => setTimeout(r, ms));   // unscaled: used for Hold & Win spin times and the blank-result hold
+function tween(ms, step) {
+  return new Promise(res => {
+    let t = 0, last = performance.now();
+    (function f() { const now = performance.now(); t += (now - last) * pace(); last = now;
+      const k = Math.min(1, t / Math.max(1, ms)); step(k); k < 1 ? requestAnimationFrame(f) : res(); })();
+  });
+}
+
+/* ---------- grid ---------- */
+const symKey = (s, colour) => s === 'PRIZE' ? 'PRIZE_' + (colour || 'multi') : s;
+const randKind = (kinds = KINDS) => kinds[Math.random()*kinds.length|0];
+let hwCoinKinds = KINDS;   // prize-coin types allowed in the current Hold & Win; Standard keeps all three
+/* Display-only coin value, drawn from the same weights, for symbols with no maths value (spinning fillers) */
+function randValue() {
+  const c = Engine.M.coins; let r = Math.random() * c.reduce((a,e) => a + e[1], 0);
+  return (c.find(e => (r -= e[1]) < 0) || c[0])[0];
+}
+const isMystery = v => state.mystery && !document.body.classList.contains('hw') && v >= MYSTERY_MIN;
+const coinHTML = (v, allowMystery = true) => allowMystery && isMystery(v)
+  ? `<div class="val coin mystery">${Art.num('?')}</div>`
+  : `<div class="val coin${jpName(v) ? ' jpcoin' : ''}">${coinText(v)}</div>`;
+const cellHTML = (s, colour, value) => Art.S[symKey(s, colour)] + (s === 'PRIZE' ? coinHTML(value ?? randValue()) : '');
+const cell = (r, w) => $(`.col[data-r="${r}"]`).children[w];
+function paintCol(r, syms, colours, values = []) {
+  const col = $(`.col[data-r="${r}"]`);
+  col.classList.remove('spinning');
+  col.innerHTML = syms.map((s,w) => `<div class="cell" data-s="${s}">${cellHTML(s, colours[w], values[w])}</div>`).join('');
+}
+const shown = [null,null,null];
+
+/* Prize-coin types that belong to a Hold & Win version. Standard (mask 0) may show every type. */
+function hwCoinTypes(mask) {
+  const types = hwGods(mask);
+  return types.length ? types : KINDS;
+}
+/* Return the ordered list of active lemon-god keys for a bonus collect or H&W trigger. */
+function activeGods(o) {
+  if (o.hwTrigger) return hwGods(o.feature?.variantNo ?? 0);
+  if (o.collectType !== 'bonus') return [];
+  const list = [];
+  if (o.bonusMask & Engine.COLLECT_BONUS.boost) list.push('boost');
+  if (o.bonusMask & Engine.COLLECT_BONUS.multiplier) list.push('multi');
+  if (o.bonusMask & Engine.COLLECT_BONUS.split) list.push('split');
+  return list;
+}
+/* Relabel prizes so every coin is an allowed type, and each allowed type appears at least once when there are enough coins. */
+function paintPrizeTypes(prizes, colours, types) {
+  if (!types.length) throw new Error('paintPrizeTypes needs at least one coin type');
+  const shuffled = Engine.shuffle(rng, prizes.slice());
+  shuffled.forEach((p, i) => {
+    p.colour = i < types.length ? types[i] : types[rng(types.length)];
+    colours[p.reel][p.row] = p.colour;
+  });
+}
+
+function colourPrizes(o) {
+  const c = [[],[],[]];
+  for (const p of o.prizes) {
+    p.value ??= randValue();   /* no Collect: the maths draws no value, so this one is display only */
+    p.colour = randKind();
+    c[p.reel][p.row] = p.colour;
+  }
+  if (o.collectType === 'bonus') {
+    // v0-0-7: relabel collected prizes so every prize shows an involved bonus type and each type appears at least once
+    paintPrizeTypes(o.prizes, c, activeGods(o));
+  } else if (o.hwTrigger && (o.feature?.variantNo ?? 0) > 0) {
+    // v0-0-8 Method does not name H&W coin types; trigger coins use only the active bonus types
+    paintPrizeTypes(o.prizes, c, hwCoinTypes(o.feature.variantNo));
+  }
+  return c;
+}
+
+const valueAt = (o, r, w) => o.prizes.find(p => p.reel === r && p.row === w)?.value;   // the real drawn value
+
+/* ---------- reel spin: start together, stop L>R, linear then bounce ---------- */
+async function spinReels(o, colours) {
+  const total = state.turbo ? 950 : 2600, cps = state.turbo ? 22 : 16, bounce = state.turbo ? 90 : 150;   // reels have their own turbo timings: don't also scale by pace()
+  const stopAt = [.45,.68,1].map(f => f*total);
+  const prizeOn1 = o.grid[0].includes('PRIZE'), colOn2 = o.collectRow >= 0;
+  const antic = colOn2 && prizeOn1;
+  if (colOn2) stopAt[2] = stopAt[1] + (stopAt[2]-stopAt[1]) * (antic ? 1.5 : 1.25);   // GDD 2.2.2
+  const fillerKinds = o.hwTrigger ? hwCoinTypes(o.feature?.variantNo ?? 0) : KINDS;   // bonus H&W trigger spin shows only active coin types
+  const reels = [0,1,2].map(r => {
+    const col = $(`.col[data-r="${r}"]`), h = col.clientHeight/3;
+    const travel = Math.round(cps * stopAt[r]/1000) + 3;
+    const strip = document.createElement('div'); strip.className = 'strip';
+    const reel = Engine.M.strips[o.set][r];
+    let html = '';
+    for (let i = 0; i < travel + 4; i++) {            // finals first, fillers below
+      const s = i < 3 ? o.grid[r][i] : reel[(o.stops[r] + i) % reel.length];
+      const c = i < 3 ? colours[r][i] : randKind(fillerKinds);
+      html += `<div class="cell" style="height:${h}px">${cellHTML(s, c, i < 3 ? valueAt(o, r, i) : undefined)}</div>`;
+    }
+    // leading cell above the window so the overshoot never shows a gap
+    const above = reel[(o.stops[r] - 1 + reel.length) % reel.length];
+    strip.innerHTML = `<div class="cell" style="height:${h}px;margin-top:${-h}px">${cellHTML(above, randKind(fillerKinds))}</div>` + html;
+    col.classList.add('spinning'); col.innerHTML = ''; col.appendChild(strip);
+    return { r, h, strip, start: -travel*h, over: h*.28, stop: stopAt[r], done: false };
+  });
+  const trails = [], pending = [];
+  await new Promise(res => {
+    let t = 0, last = performance.now();
+    (function frame() {
+      const now = performance.now(); t += now - last; last = now;
+      for (const q of reels) {
+        if (q.done) continue;
+        const linEnd = q.stop - bounce;
+        let y;
+        if (t < linEnd) y = q.start + (q.over - q.start) * t/linEnd;
+        else { const k = Math.min(1,(t-linEnd)/bounce); y = q.over*(1-k) - Math.sin(k*Math.PI)*q.h*.07; }
+        q.strip.style.transform = `translateY(${y}px)`;
+        if (t >= q.stop) { q.done = true; onStop(q.r); }
+      }
+      reels.every(q => q.done) ? res() : requestAnimationFrame(frame);
+    })();
+  });
+  const awarded = new Set(activeGods(o));   // the god(s) this spin triggers, if any
+  for (const [r, w, k] of pending) trails.push(feedPot(cell(r,w), k, awarded));   // all reels stopped: now fly to the pots
+  function onStop(r) {
+    paintCol(r, o.grid[r], colours[r], [0,1,2].map(w => valueAt(o, r, w)));
+    shown[r] = { syms: o.grid[r], colours: colours[r] };
+    beep(150 + r*40, .09, 'square', .05);
+    o.grid[r].forEach((s,w) => {                       // trails fire as soon as each reel stops
+      if (s !== 'PRIZE' && s !== 'COLLECT') return;
+      cell(r,w).classList.add('land'); beep(s === 'COLLECT' ? 880 : 660, .2, 'sine', .08);
+      for (const k of (s === 'COLLECT' ? KINDS : [colours[r][w]])) pending.push([r, w, k]);   // flights wait until every reel has stopped
+    });
+    if (r === 1 && antic) { document.body.classList.add('antic'); jingle([220,247,277,311,349,392,440,494], .13); }
+    if (r === 2) document.body.classList.remove('antic');
+  }
+  return trails;
+}
+
+/* ---------- flights ---------- */
+const centre = el => { const b = el.getBoundingClientRect(); return [b.left + b.width/2, b.top + b.height/2]; };
+async function fly(from, to, colour, ms, text) {
+  const e = document.createElement('div'); e.className = 'fly' + (text ? ' txt' : ''); e.style.setProperty('--c', colour);
+  if (text) setNum(e, text); document.body.appendChild(e);
+  const a = centre(from), b = centre(to), lift = -70;
+  await tween(ms, k => {
+    const t = k*k*(3-2*k), u = 1-t, mx = (a[0]+b[0])/2, my = Math.min(a[1],b[1]) + lift;
+    e.style.left = u*u*a[0] + 2*u*t*mx + t*t*b[0] + 'px'; e.style.top = u*u*a[1] + 2*u*t*my + t*t*b[1] + 'px';
+  });
+  e.remove();
+}
+
+async function flyIcon(c, k, ms) {
+  const src = c.querySelector('.sym'), a = src.getBoundingClientRect(), b = potEl(k).querySelector('.sym').getBoundingClientRect();
+  const e = src.cloneNode(true); e.classList.add('flyicon'); e.dataset.k = k; e.style.setProperty('--c', Art.COL[k]);
+  Object.assign(e.style, { left: a.left+'px', top: a.top+'px', width: a.width+'px', height: a.height+'px' });
+  document.body.appendChild(e);
+  // the coin stays readable on the reel while the icon lifts off from underneath it
+  const coin = c.querySelector('.coin'), top = coin.cloneNode(true); top.classList.add('over'); top.style.fontSize = getComputedStyle(coin).fontSize; document.body.appendChild(top);
+  const pin = () => { const r = coin.getBoundingClientRect(); top.style.left = r.left + r.width/2 + 'px'; top.style.top = r.top + r.height/2 + 'px'; };
+  pin();
+  const dx = b.left + b.width/2 - a.left - a.width/2, dy = b.top + b.height/2 - a.top - a.height/2, end = b.height/a.height*.55;
+  await tween(ms, t => {
+    pin();
+    const lift = Math.min(1, t/.25), m = Math.max(0, (t-.25)/.75), g = m*m*(3-2*m);   // pop off the reel, then travel
+    const scale = (1 + .22*Math.sin(lift*Math.PI/2)) * (1-g) + end*g;
+    e.style.transform = `translate(${dx*g + Math.sin(g*Math.PI)*dx*.18}px,${dy*g - 14*lift*(1-g)}px) scale(${scale}) rotate(${Math.sin(g*Math.PI*2)*9}deg)`;
+    e.style.opacity = g > .9 ? (1-g)*10 : 1;
+  });
+  e.remove(); top.remove();
+}
+
+/* ---------- perceived persistence (display only, never read by the maths) ---------- */
+const potEl = k => $(`.pot[data-k="${k}"]`);
+const potStep = n => POT_STEPS.filter(t => n >= t).length;
+function syncPot(k) {
+  const el = potEl(k), s = potStep(state.pots[k]), prev = +el.dataset.step;
+  el.dataset.step = s; el.querySelectorAll('.pips i').forEach((p,i) => p.classList.toggle('on', i < s));
+  if (s > prev) jingle([520,660,880]);
+}
+async function feedPot(from, k, awarded) {
+  if (from.dataset.s === 'PRIZE') await flyIcon(from, k, 1700*COIN_SLOW);      // the icon itself travels to its pot
+  else await fly(from, potEl(k).querySelector('.sym'), Art.COL[k], 1500);  // Collect: one trail per pot
+  state.pots[k]++;
+  if (awarded && awarded.size && !awarded.has(k)) return;                // a bonus spin: only triggered god(s) may react
+  syncPot(k);
+  const el = potEl(k);
+  if (from.dataset.s !== 'PRIZE') return replay(el, 'lit');   // a Collect trail reaches all three: glow only, no growth
+  replay(el, 'gulp');
+  const b = el.querySelector('.sym').getBoundingClientRect();
+  burstAt([b.left + b.width/2, b.top + b.height/2], Art.COL[k], b.width*1.15);
+}
+
+/* ---------- god strikes: every qualifying coin changes at the same moment ---------- */
+const godPoint = (k, fx_, fy) => { const b = potEl(k).querySelector('.sym').getBoundingClientRect(); return [b.left + b.width*fx_, b.top + b.height*fy]; };
+function burstAt([x, y], colour, size) {
+  const e = document.createElement('div'); e.className = 'impact'; e.style.setProperty('--c', colour);
+  Object.assign(e.style, { left: x + 'px', top: y + 'px', width: size + 'px', height: size + 'px' });
+  document.body.appendChild(e); setTimeout(() => e.remove(), 450);
+}
+function replay(el, cls) { if (el.classList.contains('pot')) el.classList.remove('gulp','lit','smash','zap'); el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+function jagged([x1, y1], [x2, y2]) {
+  const n = 9, len = Math.hypot(x2-x1, y2-y1) || 1, nx = -(y2-y1)/len, ny = (x2-x1)/len, pts = [[x1, y1]];
+  for (let i = 1; i < n; i++) { const j = (Math.random()-.5) * Math.min(44, len*.16); pts.push([x1 + (x2-x1)*i/n + nx*j, y1 + (y2-y1)*i/n + ny*j]); }
+  pts.push([x2, y2]); return pts.map(p => p.map(Math.round).join(',')).join(' ');
+}
+/* a god throws one bolt at every qualifying coin together (blue for Multi, purple for Boost); resolves as the bolts land */
+async function lightning(cells, kind = 'multi') {
+  const pot = potEl(kind); replay(pot, 'zap'); beep(kind === 'boost' ? 200 : 240, .15, 'sawtooth', .05);
+  await realDelay(160);
+  const from = godPoint(kind, .16, .12), NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'bolts ' + kind); document.body.appendChild(svg);
+  const draw = () => svg.innerHTML = cells.map(c => { const p = jagged(from, centre(c)); return ['glow','mid','core'].map(k => `<polyline class="${k}" points="${p}"/>`).join(''); }).join('');
+  draw(); beep(1500, .12, 'sawtooth', .07); beep(90, .25, 'square', .1);
+  await realDelay(90); draw(); await realDelay(90); draw();
+  cells.forEach(c => burstAt(centre(c), Art.COL[kind], c.getBoundingClientRect().width*1.1));
+  replay($('.bay'), 'quake');
+  setTimeout(() => svg.remove(), 140);
+}
+/* add the second coin: a copy of the prize with the same value */
+function splitCell(c) {
+  const sym = c.querySelector('.sym'), val = c.querySelector('.coin');
+  const sym2 = sym.cloneNode(true), val2 = val.cloneNode(true);
+  sym.classList.add('a'); val.classList.add('a'); sym2.classList.add('b'); val2.classList.add('b');
+  sym.after(sym2); val.after(val2); c.classList.remove('land','fire'); c.classList.add('split2');
+}
+/* both coins of a split cell fly, each with its own value, to every Collector; the cell keeps them (hidden while in flight) */
+async function flyPair(c, targets, ms) {
+  const parts = ['a','b'].map(k => ({ k, sym: c.querySelector('.sym.' + k), val: c.querySelector('.coin.' + k) }));
+  const flights = parts.flatMap(({ k, sym, val }, i) => targets.map(async to => {
+    const a = sym.getBoundingClientRect(), font = getComputedStyle(val).fontSize;
+    const e = sym.cloneNode(true); e.className = 'sym flyicon'; e.style.setProperty('--c', Art.COL.split);
+    const v = val.cloneNode(true); v.classList.remove('a','b','bump'); v.classList.add('over'); v.style.fontSize = font;
+    Object.assign(e.style, { left: a.left+'px', top: a.top+'px', width: a.width+'px', height: a.height+'px', visibility: 'hidden' });
+    v.style.visibility = 'hidden'; document.body.append(e, v);
+    await delay(i*160);                                   // the second coin follows the first, on its own arc
+    e.style.visibility = v.style.visibility = ''; sym.style.visibility = val.style.visibility = 'hidden';
+    const [x0, y0] = [a.left + a.width/2, a.top + a.height/2], [x1, y1] = centre(to);
+    const mx = (x0 + x1)/2, my = Math.min(y0, y1) + (i ? 20 : -90);
+    await tween(ms, t => {
+      const g = t*t*(3-2*t), u = 1-g, x = u*u*x0 + 2*u*g*mx + g*g*x1, y = u*u*y0 + 2*u*g*my + g*g*y1, z = 1 - .45*g;
+      Object.assign(e.style, { left: x - a.width/2 + 'px', top: y - a.height/2 + 'px', transform: `scale(${z})` });
+      Object.assign(v.style, { left: x + 'px', top: y + 'px', fontSize: parseFloat(font)*z + 'px' });
+    });
+    e.remove(); v.remove();
+  }));
+  await Promise.all(flights);
+  parts.forEach(p => p.sym.style.visibility = p.val.style.visibility = '');
+}
+/* Ares sends green rings out across the reels; each prize splits as the leading ring reaches it */
+async function splitWave(cells, copies) {
+  const pot = potEl('split'); replay(pot, 'zap'); beep(300, .35, 'sine', .08); beep(450, .45, 'triangle', .05);
+  await realDelay(220);
+  const [x, y] = godPoint('split', .5, .5);
+  const targets = cells.map(c => { const [cx, cy] = centre(c); return { c, d: Math.hypot(cx - x, cy - y), hit: false }; });
+  const reach = Math.max(...targets.map(t => t.d)) * 1.3;
+  const rings = [0,1,2].map(() => { const e = document.createElement('div'); e.className = 'wave'; document.body.appendChild(e); return e; });
+  await tween(1300, k => {
+    rings.forEach((e, i) => {
+      const t = Math.max(0, Math.min(1, k*1.36 - i*.18)), r = t * reach;     // three rings, one behind the other
+      Object.assign(e.style, { left: x + 'px', top: y + 'px', width: 2*r + 'px', height: 2*r + 'px', opacity: t && t < 1 ? Math.min(1, (1 - t)*2.2) : 0 });
+    });
+    for (const t of targets) if (!t.hit && Math.min(1, k*1.36) * reach >= t.d) {
+      t.hit = true; splitCell(t.c); badge(t.c, "SPLIT", 'split');
+      burstAt(centre(t.c), Art.COL.split, t.c.getBoundingClientRect().width*1.1); beep(880, .1, 'sine', .06);
+    }
+  });
+  rings.forEach(e => e.remove());
+}
+/* coins: [{ cell, v: value element, start, base? }]. Boost updates jackpot label to the new tier; Multi preserves pre-multi label (`base ?? start`). */
+async function strikeCoins(kind, coins, amount, ladder) {
+  const cells = coins.map(c => c.cell);
+  const first = kind === 'boost' ? 1 : 2;
+  for (let n = first; n <= amount; n++) {
+    await lightning(cells, kind);
+    for (const c of coins) {
+      const base = c.base ?? c.start;
+      if (!c.v.classList.contains('mystery')) {
+        if (kind === 'boost') {
+          const next = Engine.boosted(base, n, ladder);
+          setCoin(c.v, next, next);
+        } else {
+          setCoin(c.v, base * n, base);
+        }
+      }
+      bump(c.v);
+      badge(c.cell, kind === 'boost' ? `BOOST +${n}` : `×${n}`, kind);
+    }
+    status(kind === 'boost' ? `Lightning strike ${n} of ${amount}: targeted prize${coins.length > 1 ? 's' : ''} up one place` : `Lightning: targeted prize${coins.length > 1 ? 's' : ''} now ×${n}${n < amount ? ` (to ×${amount})` : ''}`);
+    await realDelay(520);
+  }
+}
+
+/* ---------- win presentation ---------- */
+const status = t => $('#status').textContent = t;
+function centerWin(t, top = '52%') { const c = $('.center'); c.style.top = top; c.classList.remove('on'); if (!t) return; void c.offsetWidth; c.textContent = t; c.classList.add('on'); }
+const summary = x => { if (x > 2) centerWin(`WIN = ${fx(x)}`); else centerWin(null); };   // gate: > 2x bet
+
+function drawLine(l) {
+  const pts = Engine.LINES[l].map((row,r) => `${[48,149,251][r]},${50 + row*100}`);
+  const ext = [`0,${pts[0].split(',')[1]}`, ...pts, `300,${pts[2].split(',')[1]}`].join(' ');
+  $('.linesvg').insertAdjacentHTML('beforeend', `<polyline points="${ext}" fill="none" stroke="#3a1d00" stroke-width="7" opacity=".45" vector-effect="non-scaling-stroke"/><polyline points="${ext}" fill="none" stroke="hsl(${l*67+40} 100% 62%)" stroke-width="4" vector-effect="non-scaling-stroke"/>`);
+}
+async function showLines(o) {
+  if (!o.lines.wins.length) return;
+  let run = 0;
+  for (const w of o.lines.wins) {
+    drawLine(w.line); Engine.LINES[w.line].forEach((row,r) => cell(r,row).classList.add('win'));
+    run += w.coins / Engine.COIN_BET; summary(run);
+    status(`Line ${w.line+1}: ${SYMNAME[w.sym]} pays ${fx(w.coins/10)} bet`); jingle([523,659,784]);
+    await delay(650);
+  }
+  status(`${o.lines.wins.length} winning line${o.lines.wins.length>1?'s':''}: ${fx(o.lineX)} bet`);
+  await delay(250);
+}
+
+function valueEl(c) { let v = c.querySelector('.val'); if (!v) { v = document.createElement('div'); v.className = 'val'; c.appendChild(v); } return v; }
+const bump = v => { v.classList.remove('bump'); void v.offsetWidth; v.classList.add('bump'); };
+/* Render or update a bonus badge inside cell `c`, keeping left-to-right application order: boost, multi, split. */
+const BADGE_ORDER = { boost: 0, multi: 1, split: 2 };
+function badge(c, text, kind) {
+  let bar = c.querySelector('.badges');
+  if (!bar) { bar = document.createElement('div'); bar.className = 'badges'; c.appendChild(bar); }
+  let b = bar.querySelector(`.badge[data-kind="${kind}"]`);
+  if (!b) {
+    b = document.createElement('span');
+    b.className = 'badge';
+    b.dataset.kind = kind;
+    b.style.background = Art.COL[kind];
+    const order = BADGE_ORDER[kind] ?? 9;
+    const before = [...bar.children].find(el => (BADGE_ORDER[el.dataset.kind] ?? 9) > order);
+    if (before) bar.insertBefore(b, before); else bar.appendChild(b);
+  }
+  b.textContent = text;
+  bar.dataset.n = String(bar.children.length);
+}
+
+/* Trigger one god's intro burst for a base-game bonus collect (k: 'boost' | 'multi' | 'split'). */
+async function burstGod(k, col) {
+  const pot = potEl(k);
+  centerWin(null);
+  status(k === 'split' ? 'SPLIT bonus: Ares sends a wave through every prize' : `${NAMES[k]} bonus: the ${NAMES[k].toLowerCase()} lemon god strikes`);
+  pot.dataset.step = 3; replay(pot, 'burst'); jingle([196,262,330,392,523,784], .1);
+  await delay(850);
+  if (k !== 'split') await Promise.all([0,1,2].map(i => delay(i*140).then(() => fly(pot.querySelector('.sym'), col, Art.COL[k], 1000))));
+  pot.classList.remove('burst');
+}
+
+/* Reveal mystery coin(s) in cell `c` by counting up from 1× to `finalVal`; jackpot label shows at reveal end. */
+async function revealMystery(c, finalVal, landedVal) {
+  const els = [...c.querySelectorAll('.val.coin.mystery')];
+  if (!els.length) return;
+  els.forEach(el => el.classList.remove('mystery'));
+  let last = 0;
+  const dur = Math.min(7200, 2400 + finalVal * 72);
+  await tween(dur, k => {
+    const cur = Math.max(1, Math.min(finalVal, Math.round(1 + (finalVal - 1) * k)));
+    if (cur === last) return;
+    last = cur;
+    for (const el of els) setNum(el, fx(cur));
+    beep(440 + Math.min(600, cur * 10), .04, 'sine', .03);
+  });
+  for (const el of els) { setCoin(el, finalVal, landedVal); bump(el); }
+  beep(jpName(landedVal) ? 1047 : 880, .14, 'triangle', .07);
+}
+
+const COLLECT_STEP_MS = 500;   // real wall-clock 0.5s pause between base collect animation steps
+const MYSTERY_HOLD_MS = 1000;  // real wall-clock 1s pause after mystery reveal before bonuses/collect
+const clearOf = o => o.collectRow === 2 ? '35%' : '68%';   // keep the Collector's total readable
+async function playCollect(o) {
+  const col = cell(1, o.collectRow); let run = 0; const total = valueEl(col);
+  const addToCollector = x => { run += x; setNum(total, fx(run)); bump(total); col.classList.remove('fire'); void col.offsetWidth; col.classList.add('fire'); centerWin(`COLLECT ${fx(run)}`, clearOf(o)); };
+  // Reveal any mystery coins (1× -> landed value) before applying collect bonuses
+  for (const reel of [...new Set(o.prizes.map(p => p.reel))]) {
+    for (const p of o.prizes.filter(p => p.reel === reel)) {
+      const c = cell(p.reel, p.row);
+      if (c.querySelector('.val.coin.mystery')) {
+        await revealMystery(c, p.value, p.value);
+        await realDelay(MYSTERY_HOLD_MS);
+      }
+    }
+  }
+  if (o.collectType === 'bonus') {
+    const label = activeGods(o).map(k => NAMES[k]).join(' + ');
+    status(`${label} bonus collect!`);
+    // Fixed v0-0-7 application order: BOOST -> MULTI -> SPLIT
+    if (o.bonusMask & Engine.COLLECT_BONUS.boost) {
+      await burstGod('boost', col);
+      const targets = o.prizes.filter(p => p.boosted).map(p => ({ cell: cell(p.reel,p.row), v: valueEl(cell(p.reel,p.row)), start: p.value, base: p.value }));
+      await strikeCoins('boost', targets, o.steps, Engine.LADDER);
+      state.pots.boost = 0; syncPot('boost');
+      await realDelay(COLLECT_STEP_MS);
+    }
+    if (o.bonusMask & Engine.COLLECT_BONUS.multiplier) {
+      await burstGod('multi', col);
+      const targets = o.prizes.filter(p => p.multiplied).map(p => ({
+        cell: cell(p.reel,p.row), v: valueEl(cell(p.reel,p.row)), start: p.value,
+        base: p.boosted ? Engine.boosted(p.value, o.steps) : p.value
+      }));
+      await strikeCoins('multi', targets, o.multi, Engine.LADDER);
+      state.pots.multi = 0; syncPot('multi');
+      await realDelay(COLLECT_STEP_MS);
+    }
+    if (o.bonusMask & Engine.COLLECT_BONUS.split) {
+      await burstGod('split', col);
+      await splitWave(o.prizes.map(p => cell(p.reel, p.row)), o.splitCopies);
+      state.pots.split = 0; syncPot('split');
+      await realDelay(COLLECT_STEP_MS);
+    }
+    col.classList.add('fire');
+  }
+  // reel 1 top>bottom, then reel 3: every prize on a reel flies to the Collector in one animation
+  for (const reel of [...new Set(o.prizes.map(p => p.reel))]) {
+    const ps = o.prizes.filter(p => p.reel === reel);
+    for (const p of ps) {
+      const c = cell(p.reel,p.row);
+      c.querySelectorAll('.coin').forEach(bump); beep(990, .07);
+      await realDelay(COLLECT_STEP_MS);
+    }
+    await Promise.all(ps.map(p => o.splitCopies > 1 ? flyPair(cell(p.reel,p.row), [col], 1100*COIN_SLOW)      // a split prize pays once for each of its two coins
+      : fly(valueEl(cell(p.reel,p.row)), col, '#ffd54a', 1100*COIN_SLOW, fx(p.final))));
+    addToCollector(ps.reduce((a,p) => a + p.final * o.splitCopies, 0)); beep(700 + run*4, .12);
+    ps.forEach(p => cell(p.reel,p.row).classList.add('dim'));
+    await realDelay(COLLECT_STEP_MS);
+  }
+}
+/* ---------- Hold & Win ---------- */
+const frameEl = rows => { const t = document.createElement('template'); t.innerHTML = Art.frame(rows); return t.content.firstElementChild; };
+const prizeCells = () => $$('.cell.pc');
+function clearCell(cl) { [...cl.children].forEach(ch => { if (!ch.classList.contains('mark')) ch.remove(); }); cl.classList.remove('dim','land','fire','win','blank','split2','ghost'); delete cl.dataset.s; }
+function setLives(n, refill) {
+  const l = $('#lives'); l.querySelectorAll('i').forEach((p,i) => p.classList.toggle('on', i < n));
+  if (refill) { l.classList.remove('refill'); void l.offsetWidth; l.classList.add('refill'); beep(600, .1, 'sine', .06); }
+}
+const setTot = x => { const t = $('#hwtot'); setNum(t, fx(x)); };
+/* Remove Boost and Multi zone marks. Used in the idle gap before the next Hold & Win spin. */
+function clearMarks() { $$('.mark').forEach(el => el.remove()); }
+/* Render active Boost and/or Multi cell marks for the current Hold & Win respin. A cell can hold both marks simultaneously. */
+function syncMarks(boostMarks = [], multiMarks = []) {
+  clearMarks();
+  const byKey = new Map();
+  for (const m of boostMarks) { const k = m.reel + ',' + m.row; byKey.set(k, { ...m, b: true, m: false }); }
+  for (const m of multiMarks) { const k = m.reel + ',' + m.row; const cur = byKey.get(k); if (cur) cur.m = true; else byKey.set(k, { ...m, b: false, m: true }); }
+  let added = false;
+  for (const [k, info] of byKey) {
+    const cl = cell(info.reel, info.row);
+    const cls = info.b && info.m ? 'both' : info.b ? 'boost' : 'multi';
+    const lbl = info.b && info.m ? '<span class="mb">BOOST</span><span>·</span><span class="mm">MULTI</span>' : info.b ? 'BOOST' : 'MULTI';
+    cl.insertAdjacentHTML('afterbegin', `<div class="mark ${cls} new" data-k="${k}"><b>${lbl}</b></div>`);
+    added = true;
+  }
+  if (added) beep(520, .08, 'sine', .05);
+}
+function placeCollector(row, total, animate) {
+  const cl = cell(1, row); cl.dataset.s = 'COLLECT'; cl.insertAdjacentHTML('beforeend', Art.S.COLLECT + `<div class="val">${Art.num(fx(total))}</div>`);
+  if (animate) { cl.classList.add('land'); beep(880, .2, 'sine', .08); }
+}
+function setCollector(row, total) { const v = valueEl(cell(1, row)); setNum(v, fx(total)); bump(v); }
+/* Land a Hold & Win prize coin using only the types allowed for the active version. */
+function landCoin(c) {
+  const cl = cell(c.reel, c.row), colour = randKind(hwCoinKinds); clearCell(cl); cl.dataset.s = 'PRIZE';
+  cl.insertAdjacentHTML('beforeend', Art.S['PRIZE_' + colour] + coinHTML(c.start, false)); cl.classList.add('land'); beep(660, .15, 'sine', .07);
+}
+const spinCells = () => [...prizeCells(), ...[...$(`.col[data-r="1"]`).children].filter(c => c.dataset.s !== 'COLLECT')];   // reel 2 spins too, except where a Collector is locked
+const STOP_GAP = 75;                  // Hold & Win: ms between one cell stopping and the next
+/* all cells spin together, then stop one at a time: reel 1 top to bottom, then reel 2, then reel 3.
+   landing = cells which receive a prize or Collector; onStop(cell) runs as each of those stops.
+   marks = Boost/Multi zones for this spin. They are shown only after the reels have started, never in the idle gap before it. */
+async function spinPrizeCells(ms, landing = [], onStop = null, marks = null) {
+  const set = new Set(spinCells()), cs = [0,1,2].flatMap(r => [...$(`.col[data-r="${r}"]`).children].filter(c => set.has(c)));
+  clearMarks();                                                               // idle board stays clear until this spin starts
+  cs.forEach(c => { if (c.classList.contains('ghost')) clearCell(c); c.classList.remove('blank'); c.classList.add('rspin'); }); beep(200, .12, 'square', .04);
+  if (marks) syncMarks(marks.boost, marks.multi);                              // zones are chosen for the spin, and appear once the reels are moving
+  await realDelay(ms*.6);
+  for (const c of cs) {
+    c.classList.remove('rspin');                                              // this cell stops: show its result
+    if (landing.includes(c)) onStop?.(c);
+    else if (!c.dataset.s) c.classList.add('blank');                          // a cell without a prize or Collector shows as a blank
+    beep(260, .04, 'square', .03); await realDelay(STOP_GAP);
+  }   // every cell without a prize or Collector shows as a blank
+}
+async function deadRespin(st, text, marks) {
+  st.lives--; setLives(st.lives); status(text || `Respin: ${st.lives} left`);
+  await spinPrizeCells(HW_SPIN, [], null, marks); beep(150, .12, 'square', .04);
+  clearMarks();                                                               // blank hold is idle: zones stay off until the next spin starts
+  await realDelay(1500);                                                      // nothing landed: hold the blank result before the next spin
+}
+
+/* Apply Hold & Win marked-cell bonuses in v0-0-8 order: BOOST first, then MULTI, animating each god like the base game. */
+async function applyMods(ph) {
+  const col = cell(1, ph.collectors[0].row);
+  const boostHit = ph.coins.filter(c => c.boostSteps > 0);
+  if (boostHit.length) {
+    const coins = boostHit.map(c => { const cl = cell(c.reel, c.row); return { cell: cl, v: cl.querySelector('.coin'), start: c.start, base: c.start }; });
+    coins.forEach(c => c.cell.querySelector('.mark')?.classList.add('hit'));
+    await burstGod('boost', col);
+    centerWin(`BOOST +${ph.boostSteps}`, '8%');
+    await strikeCoins('boost', coins, ph.boostSteps, Engine.HW.ladder);
+    centerWin(null); await delay(250);
+  }
+  const multiHit = ph.coins.filter(c => c.multi > 0);
+  if (multiHit.length) {
+    const coins = multiHit.map(c => { const cl = cell(c.reel, c.row); return { cell: cl, v: cl.querySelector('.coin'), start: c.start, base: c.boostSteps ? c.boostedValue : c.start }; });
+    coins.forEach(c => c.cell.querySelector('.mark')?.classList.add('hit'));
+    await burstGod('multi', col);
+    centerWin(`MULTI ×${ph.multi}`, '8%');
+    await strikeCoins('multi', coins, ph.multi, Engine.HW.ladder);
+    centerWin(null); await delay(250);
+  }
+}
+
+async function collectPhase(ph, st) {
+  const copies = ph.splitCopies, els = ph.collectors.map(c => cell(1, c.row));
+  const order = [...ph.coins].sort((a,b) => a.reel - b.reel || a.row - b.row);   // one coin at a time: reel 1 top to bottom, then reel 3
+  for (const c of order) {
+    const cl = cell(c.reel, c.row), v = cl.querySelector('.coin');
+    if (copies > 1) await flyPair(cl, els, 950*COIN_SLOW*HW_FAST);
+    else await Promise.all(els.map(el => fly(v, el, '#ffd54a', 950*COIN_SLOW*HW_FAST, fx(c.value))));
+    const add = c.value * copies;
+    for (const row of Object.keys(st.totals)) { st.totals[row] += add; setCollector(+row, st.totals[row]); }
+    setTot(Object.values(st.totals).reduce((a,b) => a + b, 0)); beep(900, .1);
+    cl.classList.add('dim');
+    await delay(120);
+  }
+  ph.collectors.forEach(c => st.totals[c.row] = c.total);            // the maths is the source of truth
+  ph.collectors.forEach(c => setCollector(c.row, c.total));
+  setTot(ph.collectors.reduce((a,c) => a + c.total, 0));
+  await delay(300);
+  prizeCells().forEach(c => { if (c.dataset.s === 'PRIZE') { c.classList.remove('win','fire','land'); c.classList.add('dim', 'ghost'); } else if (!c.classList.contains('blank')) clearCell(c); });   // a collected coin stays as a faded image, blanks stay: all clear when the reels spin again
+}
+
+async function playPhase(ph, f, st) {
+  const marks = { boost: ph.boostMarksBefore, multi: ph.multiMarksBefore };   // zones for this phase's spins; the next set waits until the next spin starts
+  for (let i = 0; i < ph.dead; i++) await deadRespin(st, null, marks);
+  st.lives--; setLives(st.lives); status(`Respin: ${st.lives} left`);
+  const added = ph.newCollector !== null, landing = ph.coins.length, byCell = new Map(ph.coins.map(c => [cell(c.reel, c.row), c]));
+  const newCol = added ? cell(1, ph.newCollector) : null;
+  // each prize and any new Collector appears as its own cell stops
+  await spinPrizeCells(HW_SPIN, [...byCell.keys(), ...(newCol ? [newCol] : [])], c => {
+    if (c === newCol) { st.totals[ph.newCollector] = 0; placeCollector(ph.newCollector, 0, true); } else landCoin(byCell.get(c));
+  }, marks);
+  if (added) jingle([523,659,784]);
+  status(`${landing} prize${landing > 1 ? 's' : ''}${added ? ' and a new Collector' : ''} landed`);
+  st.lives = Engine.M.ints.holdAndWinRespins; setLives(st.lives, true);
+  await delay(800);
+  if (f.variantNo & (Engine.COLLECT_BONUS.boost | Engine.COLLECT_BONUS.multiplier)) {
+    await applyMods(ph);
+    clearMarks();                                                             // this spin's zones are done; the next set is not shown in the idle gap
+    await delay(300);
+  }
+  if (ph.splitCopies > 1) {
+    await burstGod('split', cell(1, ph.collectors[0].row));
+    centerWin(`SPLIT ×${ph.splitCopies}`, '8%');
+    status('Every prize splits: each Collector collects it twice');
+    await splitWave(ph.coins.map(c => cell(c.reel, c.row)), ph.splitCopies);
+    await delay(700); centerWin(null);
+  }
+  status(`Collecting ${fx(ph.phaseValue)} into ${ph.collectors.length > 1 ? ph.collectors.length + ' Collectors' : 'the Collector'}`);
+  await collectPhase(ph, st);
+  $$('.badges,.badge').forEach(b => b.remove());
+  await realDelay(1500);                                                      // hold the cleared reels after a winning collection before the next spin
+}
+
+/* Build Hold & Win version description text for any of the 8 v0-0-8 combinations. */
+function hwVarText(mask) {
+  if (mask === 0) return 'Prizes land on reels 1 and 3. Every Collector collects each prize. Any new prize resets the respins to 3.';
+  const parts = [];
+  if (mask & Engine.COLLECT_BONUS.boost) parts.push(`${Engine.M.ints.holdAndWinBoostCells} cells are marked BOOST each spin (climbs up the value list).`);
+  if (mask & Engine.COLLECT_BONUS.multiplier) parts.push(`${Engine.M.ints.holdAndWinMultiplierCells} cells are marked MULTI each spin (×2 to ×4).`);
+  if (mask & Engine.COLLECT_BONUS.split) parts.push('1 in 2 chance per landing that every prize splits in two.');
+  if ((mask & Engine.COLLECT_BONUS.boost) && (mask & Engine.COLLECT_BONUS.multiplier)) parts.push('Cells can carry both marks; bonuses apply in order BOOST → MULTI → SPLIT.');
+  else if (parts.length > 1) parts.push('Marks re-select afresh every spin.');
+  else if (mask & (Engine.COLLECT_BONUS.boost | Engine.COLLECT_BONUS.multiplier)) parts.push('Marks re-select afresh every spin.');
+  return parts.join(' ');
+}
+async function playHoldAndWin(o, colours) {
+  const f = o.feature, v = f.variant, gods = hwGods(f.variantNo), st = { lives: Engine.M.ints.holdAndWinRespins, totals: {} };
+  const introTop = gods.length ? `<div class="intro-gods">${gods.map(Art.god).join('')}</div>` : '';
+  await popup(`${introTop}<div class="artpop"><div class="in"><h2>HOLD &amp; WIN</h2><b>${VARNAME[v]} version</b><p>${hwVarText(f.variantNo)}</p><p>${fx(f.trigger)} bet is already in the Collector.</p></div></div><button class="primary" data-close>START</button>`);
+  // enter the feature: feature grid, frame and HUD
+  document.body.dataset.hwv = v; document.body.classList.add('hw'); jingle([330,392,494,659], .12);
+  hwCoinKinds = hwCoinTypes(f.variantNo);   // feature coins stay on the active bonus types
+  gods.forEach(k => potEl(k).dataset.step = 3);
+  $('.grid').style.setProperty('--rows', Engine.HW_ROWS); $('.bay .frame').replaceWith(frameEl(Engine.HW_ROWS));
+  for (let r = 0; r < 3; r++) $(`.col[data-r="${r}"]`).innerHTML = Array.from({ length: Engine.HW_ROWS }, () => `<div class="cell${r !== 1 ? ' pc' : ''}"></div>`).join('');
+  const chip = $('#hwvar'); chip.textContent = VARNAME[v]; chip.dataset.v = v; setLives(st.lives); centerWin(null);
+  st.totals[o.collectRow] = f.trigger; placeCollector(o.collectRow, f.trigger); setTot(f.trigger);
+  clearMarks();                                                               // opening idle: zones wait until the first respin starts
+  status(`Hold & Win: ${VARNAME[v]} version`); await delay(1000);
+  for (const ph of f.phases) await playPhase(ph, f, st);
+  const last = f.phases.at(-1);
+  const endMarks = { boost: last ? last.boostMarksAfter : f.startBoostMarks, multi: last ? last.multiMarksAfter : f.startMultiMarks };
+  for (let i = 0; i < f.endDead; i++) await deadRespin(st, i === f.endDead - 1 ? 'No new prize. The feature is over' : 'No new prize', endMarks);
+  // end collect
+  clearMarks(); setLives(0); status('Hold & Win complete');
+  const rows = f.collectors.map(c => c.row).sort((a,b) => a - b);
+  if (rows.length > 1) {                              // more than one Collector: every total flies to the TOTAL box
+    setTot(0); let run = 0;
+    for (const row of rows) { await fly(valueEl(cell(1, row)), $('#hwtot'), '#ffd54a', 800, fx(st.totals[row])); run += st.totals[row]; setTot(run); beep(900, .1); cell(1, row).classList.add('dim'); await delay(200); }
+  }
+  document.body.classList.add('ending'); status('Press COLLECT to continue'); const b = $('#hwend'); b.focus({ preventScroll: true });
+  await new Promise(res => { b.onclick = () => { b.onclick = null; res(); }; });
+  document.body.classList.remove('ending');
+  document.body.classList.add('big'); jingle([523,659,784,1047,1319], .12);
+  const done = popup(`<div class="artpop"><div class="in"><h2>FEATURE COMPLETE</h2><p>${VARNAME[v]} version · ${f.phases.length} prize landing${f.phases.length === 1 ? '' : 's'}</p><div id="bigamt"></div><p>total bet, trigger prizes included</p></div></div><button class="primary" data-close>CONTINUE</button>`);
+  tween(1600, k => { const a = $('#bigamt'); if (a) setNum(a, fx(k < 1 ? Math.floor(f.total*k) : f.total)); });
+  await done; document.body.classList.remove('big');
+  // back to the base game: restore the exact trigger view and base pot states
+  document.body.classList.remove('hw'); hwCoinKinds = KINDS; KINDS.forEach(syncPot); $('.grid').style.setProperty('--rows', 3); $('.bay .frame').replaceWith(frameEl(3));
+  for (let r = 0; r < 3; r++) paintCol(r, o.grid[r], colours[r], [0,1,2].map(w => valueAt(o, r, w)));
+  o.lines.wins.forEach(w => Engine.LINES[w.line].forEach((row,r) => cell(r,row).classList.add('win')));
+  o.prizes.forEach(p => cell(p.reel, p.row).classList.add('dim'));
+  const cc = cell(1, o.collectRow); cc.classList.add('win'); setNum(valueEl(cc), fx(f.total));
+}
+
+async function bonusTrigger(o, colours) {
+  status('HOLD & WIN TRIGGERED');
+  centerWin('HOLD & WIN!'); jingle([392,523,659,784,1047,1319], .13);
+  [...o.prizes.map(p => cell(p.reel,p.row)), cell(1,o.collectRow)].forEach(c => c.classList.add('win','fire'));
+  const gods = hwGods(o.feature.variantNo).map(potEl);   // burst every active god for this version
+  gods.forEach(g => replay(g, 'burst'));
+  $$('.cell').forEach(c => { if (c.dataset.s !== 'PRIZE' && c.dataset.s !== 'COLLECT') c.classList.add('dim'); });
+  await delay(1500); gods.forEach(g => g.classList.remove('burst'));
+  centerWin(null); await playCollect(o);              // the trigger prizes go into the Collector
+  await delay(500);
+  await playHoldAndWin(o, colours);
+}
+
+async function bigWin(x) {
+  const tier = BIG.find(b => x >= b[0]); if (!tier) return;
+  centerWin(null); jingle([523,659,784,1047,784,1047,1319,1568], .12);
+  document.body.classList.add('big');
+  const done = popup(`<div class="artpop"><div class="in"><h2>${tier[1]}</h2><div id="bigamt"></div><p>total bet</p></div></div><button class="primary" data-close>CONTINUE</button>`, state.autoRunning ? 3500 : 0);
+  tween(1800, k => { const a = $('#bigamt'); if (a) setNum(a, fx(k < 1 ? Math.floor(x*k) : x)); });
+  await done; document.body.classList.remove('big');
+}
+
+/* ---------- modal ---------- */
+let closeModal = null;
+function popup(html, autoMs = 0) {
+  const m = $('#modal'); $('#sheet').innerHTML = html; m.classList.add('on'); $('#sheet').scrollTop = 0;
+  return new Promise(res => {
+    closeModal = () => { m.classList.remove('on'); closeModal = null; res(); };
+    const mine = closeModal;
+    if (autoMs) delay(autoMs).then(() => closeModal === mine && closeModal());
+    const b = $('#sheet [data-close]'); b && b.focus({ preventScroll: true });
+  });
+}
+
+/* ---------- force panel (top right button) ---------- */
+const COLLECT_FORCE_GROUPS = [
+  { label: 'Collect', mask: 0, type: 'standard', counts: [1, 2, 3], color: 'var(--gold)' },
+  { label: 'Boost', mask: 1, type: 'bonus', counts: [1, 2, 3], color: 'var(--purple)' },
+  { label: 'Multi', mask: 2, type: 'bonus', counts: [1, 2, 3], color: 'var(--blue)' },
+  { label: 'Split', mask: 4, type: 'bonus', counts: [1, 2, 3], color: 'var(--green)' },
+  { label: 'Boost + Multi', mask: 3, type: 'bonus', counts: [2, 3], color: '#8f99ff' },
+  { label: 'Boost + Split', mask: 5, type: 'bonus', counts: [2, 3], color: '#8be0b8' },
+  { label: 'Multi + Split', mask: 6, type: 'bonus', counts: [2, 3], color: '#4fd0c8' },
+  { label: 'Boost + Multi + Split', mask: 7, type: 'bonus', counts: [3], color: 'var(--lemon)' },
+];
+const collectForceKey = (label, n, mys = false) => `${label} (${n} coin${n > 1 ? 's' : ''}${mys ? ', ?' : ''})`;
+const GENERAL_FORCES = ['Line win > 2×', 'Prizes, no Collect', 'Anticipation miss', 'Big win (15×+)'];
+const HW_FORCES = [
+  'Hold & Win: Standard', 'Hold & Win: Boost', 'Hold & Win: Multi', 'Hold & Win: Split',
+  'Hold & Win: Boost + Multi', 'Hold & Win: Boost + Split', 'Hold & Win: Multi + Split',
+  'Hold & Win: Boost + Multi + Split', 'Hold & Win: Extra Collector'
+];
+const HW_COIN_COUNTS = [2, 3, 4, 5, 6];
+/** Force key for a Hold & Win trigger with exactly `n` prize coins in view (2 to 6). */
+const hwCoinForceKey = n => `Hold & Win: ${n} coins`;
+
+function forcePanel() {
+  const collectRows = COLLECT_FORCE_GROUPS.map(g =>
+    `<div class="frow"><b style="color:${g.color}">${g.label}</b><div class="btns">${g.counts.map(n =>
+      `<button data-force="${collectForceKey(g.label, n)}" data-label="${g.label}" data-n="${n}">${n} coin${n > 1 ? 's' : ''}</button>`
+    ).join('')}</div></div>`
+  ).join('');
+  const syncMysBtn = () => {
+    const m = $('#forceMys');
+    if (!m) return;
+    m.classList.toggle('on', !!state.forceMys);
+    m.setAttribute('aria-pressed', state.forceMys ? 'true' : 'false');
+    m.textContent = state.forceMys ? '+? MYSTERY ON' : '+? MYSTERY OFF';
+  };
+  popup(`<h2>Force next spin</h2><p style="font-size:12px">Plays one spin with the chosen outcome. Forced spins are not counted in the session stats.</p>
+  <div class="fhead"><h3>Base game collects (trigger coins)</h3><button id="forceMys" class="mysmod" type="button" title="Modifier: require ≥1 mystery coin (≥5×) on collect forces">+? MYSTERY OFF</button></div><div class="frows">${collectRows}</div>
+  <h3>Hold &amp; Win</h3>
+  <div class="frow"><b style="color:var(--gold)">Trigger coins</b><div class="btns">${HW_COIN_COUNTS.map(n =>
+    `<button data-force="${hwCoinForceKey(n)}">${n} coins</button>`).join('')}</div></div>
+  <div class="btns">${HW_FORCES.map(f => `<button data-force="${f}">${f.replace('Hold & Win: ', '')}</button>`).join('')}</div>
+  <h3>Other</h3><div class="btns">${GENERAL_FORCES.map(f => `<button data-force="${f}">${f}</button>`).join('')}<button data-force="__last" ${state.lastOutcome ? '' : 'disabled'}>Play last game</button></div>
+  <button class="primary" data-close>BACK TO GAME</button>`);
+  syncMysBtn();
+  $('#forceMys').onclick = () => { state.forceMys = !state.forceMys; syncMysBtn(); };
+  $$('[data-force]').forEach(b => b.onclick = () => {
+    if (b.dataset.label && b.dataset.n && state.forceMys) {
+      if (!state.mystery) { state.mystery = true; saveMystery(true); refreshHud(); }
+      state.force = collectForceKey(b.dataset.label, Number(b.dataset.n), true);
+    } else {
+      state.force = b.dataset.force;
+    }
+    closeModal(); doSpin();
+  });
+}
+/* ---------- one spin ---------- */
+const FORCES = {
+  'Line win > 2×': o => o.lineX > 2 && !o.collectX,
+  'Prizes, no Collect': o => o.collectRow < 0 && o.prizes.length >= 2,
+  'Anticipation miss': o => o.collectRow >= 0 && o.grid[0].includes('PRIZE') && !o.hwTrigger,
+  'Hold & Win: Standard': o => o.hwTrigger, 'Hold & Win: Boost': o => o.hwTrigger, 'Hold & Win: Multi': o => o.hwTrigger, 'Hold & Win: Split': o => o.hwTrigger,
+  'Hold & Win: Boost + Multi': o => o.hwTrigger, 'Hold & Win: Boost + Split': o => o.hwTrigger, 'Hold & Win: Multi + Split': o => o.hwTrigger,
+  'Hold & Win: Boost + Multi + Split': o => o.hwTrigger,
+  'Hold & Win: Extra Collector': o => o.hwTrigger && o.feature && o.feature.collectors.length > 1,
+  'Big win (15×+)': o => o.totalX >= 15,
+};
+for (const n of HW_COIN_COUNTS) FORCES[hwCoinForceKey(n)] = o => o.hwTrigger && o.prizes.length === n;
+for (const g of COLLECT_FORCE_GROUPS) {
+  for (const n of g.counts) {
+    FORCES[collectForceKey(g.label, n)] = o => o.collectType === g.type && o.bonusMask === g.mask && o.prizes.length === n;
+    FORCES[collectForceKey(g.label, n, true)] = o => o.collectType === g.type && o.bonusMask === g.mask && o.prizes.length === n && o.prizes.some(p => p.value >= MYSTERY_MIN);
+  }
+}
+const FORCE_VARIANT = {
+  'Hold & Win: Standard': 0, 'Hold & Win: Boost': 1, 'Hold & Win: Multi': 2, 'Hold & Win: Split': 4,
+  'Hold & Win: Boost + Multi': 3, 'Hold & Win: Boost + Split': 5, 'Hold & Win: Multi + Split': 6,
+  'Hold & Win: Boost + Multi + Split': 7
+};
+function outcome() {
+  const keep = r => { state.lastOutcome = structuredClone(r.o); return r; };
+  if (state.force === '__last' && state.lastOutcome) { state.force = null; return { o: structuredClone(state.lastOutcome), forced: true }; }   // the same game again
+  if (!state.force) return keep({ o: Engine.play(rng), forced: false });
+  const name = state.force, test = FORCES[name], fv = FORCE_VARIANT[name]; state.force = null;
+  for (let i = 0; i < 2e6; i++) { const o = Engine.complete(Engine.spin(rng), rng, fv); if (test(o)) return keep({ o, forced: true }); }
+  return keep({ o: Engine.play(rng), forced: false });
+}
+function clearWin() { $('.linesvg').innerHTML = ''; centerWin(null); $$('.cell').forEach(c => { c.classList.remove('win','dim','fire'); c.querySelectorAll('.val:not(.coin),.badges,.badge').forEach(e => e.remove()); }); }
+/* ---------- HUD ---------- */
+function refreshHud() {
+  $('#bet').textContent = formatMoney(BET);
+  $('#bal').textContent = state.balanceUnlimited ? formatMoney(DEFAULT_MULT*BET) + '∞' : formatMoney(state.balance);
+  $('#win').textContent = formatMoney(state.lastWin);
+  $$('.jp').forEach((e,i) => setNum(e.querySelector('span'), formatMoney(JACKPOTS[i]*BET)));
+  const auto = state.autoRunning, locked = state.busy && !auto;
+  $('#spin').textContent = auto ? 'STOP' : 'SPIN'; $('#spin').disabled = locked;
+  $('#auto').textContent = auto ? `AUTO ${state.autoLeft}` : 'AUTO ▾'; $('#auto').disabled = locked; $('#auto').setAttribute('aria-pressed', auto);
+  $('#setbtn').disabled = state.busy || auto;
+  $('#turbo').setAttribute('aria-pressed', state.turbo); $('#snd').textContent = state.sound ? 'SOUND ON' : 'SOUND OFF';
+  $('#mystery').setAttribute('aria-pressed', state.mystery); $('#mystery').textContent = state.mystery ? 'MYSTERY 5×+ ON' : 'MYSTERY 5×+';
+}
+
+/* ---------- one spin: debit at the start, credit only after the whole presentation ---------- */
+async function doSpin() {
+  if (state.busy) return false;
+  if (!state.balanceUnlimited && state.balance < BET) { status('Insufficient balance. Use SET to top up'); return false; }
+  state.busy = true; closeMenus(); clearWin();
+  if (!state.balanceUnlimited) state.balance -= BET;
+  refreshHud();
+  const { o, forced } = outcome(), colours = colourPrizes(o);
+  status(forced ? 'Forced outcome (not counted in session stats)' : 'Spinning…');
+  const trails = await spinReels(o, colours);
+  await Promise.all(trails);
+  await showLines(o);
+  if (o.hwTrigger) { if (state.autoRunning) stopAuto(); await bonusTrigger(o, colours); }
+  else if (o.collectX) await playCollect(o);
+  const collected = o.collectX + o.featureX;
+  if (collected && o.lineX) summary(o.totalX);
+  else if (collected) centerWin(`${o.hwTrigger ? 'HOLD & WIN' : 'COLLECT'} ${fx(collected)}`, clearOf(o));
+  if (!o.hwTrigger) await bigWin(o.totalX);     // the feature already ends on its own total screen
+  if (o.totalX >= 15) summary(o.totalX);
+  const payout = Math.round(o.totalX * BET);
+  state.lastWin = payout; state.balance += payout;
+  if (o.totalX) status(`Win ${fx(o.totalX)}` + (o.lineX && collected ? ` (lines ${fx(o.lineX)} + ${o.hwTrigger ? 'Hold & Win' : 'collect'} ${fx(collected)})` : collected ? (o.hwTrigger ? ' Hold & Win' : ' collect') : ' lines'));
+  else status(o.collectRow >= 0 ? 'Collector landed with nothing to collect' : 'No win');
+  if (!forced) { const s = state.stats; s.spins++; s.staked += BET; s.lines += o.lineX*BET; s.collect += o.collectX*BET; s.feature += o.featureX*BET;
+    if (o.totalX) s.hits++; if (o.collectX) s.collects++; if (o.collectType === 'bonus') s.mods++; if (o.hwTrigger) s.bonus++; s.best = Math.max(s.best, o.totalX); }
+  state.busy = false; refreshHud();
+  return true;
+}
+
+/* ---------- autoplay ---------- */
+let autoRunId = 0;
+function syncBalanceToAutoCount(n) {
+  const count = Math.max(0, n | 0); if (!count) return false;
+  state.balanceUnlimited = false; state.balance = count * BET; state.autoPreset = count; refreshHud(); return true;
+}
+function stopAuto(reason) {
+  state.autoRunning = false; state.autoLeft = 0; refreshHud();
+  if (reason) status(reason);
+}
+async function runAutoSpins(count) {
+  if (state.busy || !syncBalanceToAutoCount(count)) return;
+  const id = ++autoRunId, live = () => state.autoRunning && id === autoRunId;
+  state.autoTotal = state.autoLeft = count; state.autoRunning = true; refreshHud();
+  while (live() && state.autoLeft > 0) {
+    if (!(await doSpin())) return stopAuto('Autoplay stopped: insufficient balance');
+    if (!live()) return;
+    state.autoLeft--; refreshHud();
+    if (state.autoLeft > 0) await delay(state.lastWin ? 900 : 450);
+  }
+  if (live()) stopAuto(`Autoplay complete (${count} spins)`);
+}
+function pressSpin() { if (state.autoRunning) stopAuto('Autoplay stopped'); else doSpin(); }
+
+/* ---------- SET and AUTO menus: moved to <body>, fixed, above every graphic ---------- */
+let menu = null;
+function closeMenus() { if (!menu) return; menu.el.remove(); menu.anchor.setAttribute('aria-expanded', false); menu = null; }
+function placeMenu() {
+  if (!menu) return;
+  const a = menu.anchor.getBoundingClientRect(), el = menu.el, h = el.offsetHeight, w = el.offsetWidth;
+  el.style.left = Math.max(6, Math.min(innerWidth - w - 6, a.left + a.width/2 - w/2)) + 'px';
+  el.style.top = (a.bottom + 6 + h <= innerHeight ? a.bottom + 6 : Math.max(6, a.top - h - 6)) + 'px';   // flip up if no room below
+}
+function openMenu(id, anchor, items, onPick) {
+  closeMenus();
+  const el = document.createElement('div'); el.className = 'menu'; el.id = id; el.setAttribute('role', 'menu');
+  el.innerHTML = items.map(([v,t]) => `<button role="menuitem" data-v="${v}">${t}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; closeMenus(); onPick(b.dataset.v); };
+  document.body.appendChild(el); menu = { el, anchor }; anchor.setAttribute('aria-expanded', true); placeMenu();
+}
+const openAutoMenu = () => openMenu('autoMenu', $('#auto'), [...AUTO_COUNTS.map(n => [n, `${n} spins`]), ['stop','STOP']],
+  v => v === 'stop' ? stopAuto('Autoplay stopped') : runAutoSpins(+v));
+function applyBalanceSet(kind) {
+  if (kind === 'auto') return openAutoMenu();              // no preset needed: the picked count sets the balance
+  if (kind === 'unlimited') { state.balanceUnlimited = true; state.balance = DEFAULT_MULT*BET; status('Unlimited balance: spins are free'); }
+  else if (+kind > 0) { state.balanceUnlimited = false; state.balance = kind * BET; status(`Balance set to ${formatMoney(state.balance)}`); }
+  refreshHud();
+}
+const openSetMenu = () => openMenu('setMenu', $('#setbtn'),
+  [...SET_MULTS.map(m => [m, `${m}× BET · ${formatMoney(m*BET)}`]), ['unlimited','Unlimited'], ['auto','AUTO']], applyBalanceSet);
+
+/* ---------- screens ---------- */
+function preview() {
+  popup(`<div class="logo"><img src="img/logo.webp" alt="Lightning Lemons 3x3"><small>3×3 · 5 LINES · MATHS v0-0-8</small></div><div class="cards">
+   <div class="card"><div class="art">${SHOW.map(Art.god).join('')}</div><div>Multi, Split and Boost can strike the Collector in the base game. Split makes every prize in view pay twice.</div></div>
+   <div class="card"><div class="art">${Art.S.PRIZE_multi}${Art.S.COLLECT}${Art.S.PRIZE_boost}</div><div>Landing Instant Prizes in both reels 1 and 3 with a Collect triggers Hold &amp; Win, in one of eight versions: Standard, Boost, Multi, Split, or any combination.</div></div>
+   <div class="card"><div class="art one">${Art.S.WILD}</div><div>Wild substitutes for every symbol except Instant Prizes and Collect. Three Wilds pay 50× bet.</div></div>
+  </div><button class="primary" data-close>PLAY</button>`);
+}
+function paytable() {
+  const P = Engine.M.pay, L = Engine.LADDER, W = Engine.HW, tot = a => a.reduce((s,e) => s + e[1], 0);
+  const mix = Engine.hwVariantWeights();
+  const vw = Object.fromEntries(mix.map(([m,w]) => [Engine.VARIANTS[m], w / tot(mix)]));
+  popup(`<h2>Paytable</h2><p>Three of a kind on a line, left to right. Bet is ${formatMoney(BET)} per spin.</p>
+  <div class="pt">${Object.keys(SYMNAME).map(s => `<div>${Art.S[s]}<span>${SYMNAME[s]}<br><b>${formatMoney(P[s]/10*BET)}</b> · ${fx(P[s]/10)}</span></div>`).join('')}</div>
+  <h3>5 win lines</h3><div class="linepics">${Engine.LINES.map(l => `<div>${[0,1,2].map(row => [0,1,2].map(r => `<i class="${l[r]===row?'on':''}"></i>`).join('')).join('')}</div>`).join('')}</div>
+  <h3>Instant Prizes and Collect</h3><div class="linepics">${SHOW.map(k => `<span class="icon">${Art.S['PRIZE_'+k]}</span>`).join('')}</div><p>The purple, blue and green lemon coins are the Instant Prizes. They land on reels 1 and 3 and Collect on reel 2. Each shows its coin value as it lands; it is paid when collected. Values: ${L.map(x => jpName(x) ? jpName(x) + ' ' + x + '×' : x + '×').join(', ')}.</p>
+  <h3>Bonus Collects</h3><p>A one-side collect can trigger Boost, Multi, Split, or a combination (Boost+Multi, Boost+Split, Multi+Split, or all three). Boost and Multi share a randomly targeted subset of 1 to 3 prizes and apply in order: Boost, then Multi, then Split.<br><b style="color:var(--purple)">Boost</b>: targeted prizes climb ${Engine.BOOSTS[0][0]} to ${Engine.BOOSTS.at(-1)[0]} places up the value list.<br><b style="color:var(--blue)">Multi</b>: targeted prizes are multiplied by ${Engine.MULTIS.map(m => '×'+m[0]).join(', ')}.<br><b style="color:var(--green)">Split</b>: every prize in view splits in two and is collected twice.</p>
+  <h3>Hold &amp; Win</h3><p>Prizes on reels 1 and 3 with a Collect trigger the bonus: a 3 × 4 grid, 3 respins that reset whenever a prize lands. Prizes land on reels 1 and 3; every Collector on reel 2 collects them. A new Collector can land (up to 4).<br>The version depends on how many prizes triggered the feature (2 to 6). Overall chance of each version:<br>
+  <b style="color:var(--gold)">Standard</b> ${(vw.standard*100).toFixed(0)}% · <b style="color:var(--purple)">Boost</b> ${(vw.boost*100).toFixed(0)}% · <b style="color:var(--blue)">Multi</b> ${(vw.multi*100).toFixed(0)}% · <b style="color:var(--green)">Split</b> ${(vw.split*100).toFixed(0)}% · <b>Boost+Multi</b> ${(vw.bm*100).toFixed(0)}% · <b>Boost+Split</b> ${(vw.bs*100).toFixed(0)}% · <b>Multi+Split</b> ${(vw.ms*100).toFixed(0)}% · <b>All 3</b> ${(vw.bms*100).toFixed(0)}%<br>
+  <b>Boost</b>: ${Engine.M.ints.holdAndWinBoostCells} of the 8 prize cells are marked each spin. A prize landing on one climbs ${W.boostSteps[0][0]} to ${W.boostSteps.at(-1)[0]} places up the value list. <b>Multi</b>: ${Engine.M.ints.holdAndWinMultiplierCells} marked cells each spin; a prize landing on one is multiplied by ${W.multiplier.map(m => '×' + m[0]).join(', ')}. Marks are re-selected afresh every spin and a cell can hold both. <b>Split</b>: each time prizes land, a 1 in 2 chance every prize pays twice. Order: Boost, then Multi, then Split.</p>
+  <p style="font-size:12px">Growth of the lemon gods is for entertainment only and does not influence the odds of winning. Malfunction voids all pays and plays.</p>
+  <button class="primary" data-close>BACK</button>`);
+}
+const pc = x => (x*100).toFixed(3) + '%';
+let exactCache = null;
+function mathsPanel() {
+  const E = exactCache ||= Engine.exact(), s = state.stats, R = Engine.M.ref;
+  const rows = [
+    ['Line wins','lines',R.lines],
+    ['Standard collect','std',R.cash],
+    ['Boost collect','boost',R.boost],
+    ['Multi collect','multi',R.multi],
+    ['Split collect','split',R.split],
+    ['Boost + Multi','bm',R.bm],
+    ['Boost + Split','bs',R.bs],
+    ['Multi + Split','ms',R.ms],
+    ['Boost + Multi + Split','bms',R.bms],
+    ['Bonus collect total','bonusTotal',R.bonus],
+    ['Hold & Win trigger prizes','trigger',R.trigger],
+  ];
+  popup(`<h2>Maths &amp; test panel</h2><h3>Exact base-game RTP (full enumeration · v0-0-8)</h3>
+  <table><tr><th></th><th>This build</th><th>Workbook</th></tr>${rows.map(r => `<tr><td>${r[0]}</td><td>${pc(E[r[1]])}</td><td>${r[2] != null ? pc(r[2]) : ''}</td></tr>`).join('')}
+  <tr><th>Base game total</th><th>${pc(E.total)}</th><th>${pc(R.base)}</th></tr>
+  <tr><td>Hit rate (any paid win)</td><td>1 in ${(1/E.hit).toFixed(2)}</td><td></td></tr><tr><td>One-side collect hit rate</td><td>1 in ${(1/E.pCollect).toFixed(2)}</td><td>1 in ${(1/R.oneSide).toFixed(2)}</td></tr><tr><td>Hold &amp; Win hit rate (trigger)</td><td>1 in ${(1/E.pBonus).toFixed(2)}</td><td>1 in ${(1/R.trigHit).toFixed(2)}</td></tr></table>
+  <h3>Hold &amp; Win, average feature win (× bet)</h3><table id="hwtab"><tr><th></th><th>Simulated</th><th>Workbook</th></tr>
+  ${Engine.VARIANTS.map((n, m) => `<tr><td>${VARNAME[n]}</td><td id="hw${m}">–</td><td>${R.hw[n].toFixed(3)}</td></tr>`).join('')}
+  <tr><th>Weighted average</th><th id="hwavg">–</th><th>${R.hw.avg.toFixed(3)}</th></tr></table>
+  <p style="font-size:12px">Workbook totals (v0-0-8): base game ${pc(R.base)} + Hold &amp; Win ${pc(R.hw.rtp)} = ${pc(R.base + R.hw.rtp)} (target ${pc(R.total)}).</p>
+  <div class="btns"><button id="simhw">Run 200,000 features per version</button></div>
+  <h3>Simulate the whole game</h3><div class="btns"><button id="sim">Run 2,000,000 spins</button></div><p id="simout"></p>
+  <h3>This session</h3><table><tr><td>Spins</td><td>${fmt(s.spins)}</td></tr><tr><td>RTP (lines / collect / Hold &amp; Win)</td><td>${s.staked ? pc((s.lines+s.collect+s.feature)/s.staked) + ' (' + pc(s.lines/s.staked) + ' / ' + pc(s.collect/s.staked) + ' / ' + pc(s.feature/s.staked) + ')' : 'no spins yet'}</td></tr>
+  <tr><td>Hits / collects / modifiers / triggers</td><td>${s.hits} / ${s.collects} / ${s.mods} / ${s.bonus}</td></tr><tr><td>Best win</td><td>${fx(s.best)}</td></tr></table>
+  <div class="btns" style="margin-top:8px"><button id="reset">Reset balance and stats</button></div><button class="primary" data-close>BACK TO GAME</button>`);
+  $('#sim').onclick = simulate; $('#simhw').onclick = simulateFeatures;
+  $('#reset').onclick = () => { if (state.busy) return; state.balance = DEFAULT_MULT*BET; state.balanceUnlimited = false; state.lastWin = 0; for (const k in s) s[k] = 0; refreshHud(); closeModal(); mathsPanel(); };
+}
+function simulate() {
+  const btn = $('#sim'), out = $('#simout'), N = 2e6;
+  let n = 0, sum = 0, sq = 0; btn.disabled = true;
+  (function chunk() {
+    if (!out.isConnected) return;
+    for (let i = 0; i < 20000; i++) { const x = Engine.play(rng).totalX; sum += x; sq += x*x; } n += 20000;
+    const m = sum/n, sd = Math.sqrt(sq/n - m*m);
+    out.textContent = `${fmt(n)} spins: RTP ${pc(m)} ± ${pc(1.96*sd/Math.sqrt(n))} (95%), standard deviation ${sd.toFixed(2)}`;
+    n < N ? setTimeout(chunk) : btn.disabled = false;
+  })();
+}
+function simulateFeatures() {
+  const btn = $('#simhw'), N = 2e5, W = Engine.hwVariantWeights(), tw = W.reduce((a,e) => a + e[1], 0), got = {}; btn.disabled = true;
+  const stub = { collectRow: 1, collectX: 0 };
+  let idx = 0, n = 0, sum = 0;
+  (function chunk() {
+    if (!$('#hwtab')?.isConnected) return;
+    const m = W[idx][0];
+    for (let i = 0; i < 10000; i++) sum += Engine.feature(stub, rng, m).featureX; n += 10000;
+    got[m] = sum / n; $('#hw' + m).textContent = got[m].toFixed(3);
+    if (n >= N) { idx++; n = 0; sum = 0; }
+    if (idx < W.length) setTimeout(chunk);
+    else { $('#hwavg').textContent = (W.reduce((a,[mm,w]) => a + got[mm]*w, 0) / tw).toFixed(3); btn.disabled = false; }
+  })();
+}
+
+/* ---------- boot ---------- */
+$('.bay').insertAdjacentHTML('beforeend', Art.frame(3));
+KINDS.forEach(k => potEl(k).insertAdjacentHTML('afterbegin', Art.god(k)));
+{ const o = Engine.windowAt('RS1', [27, 4, 41]); o.forEach((c,r) => paintCol(r, c, [])); }
+$('#spin').onclick = pressSpin;
+$('#turbo').onclick = () => { state.turbo = !state.turbo; refreshHud(); };
+$('#auto').onclick = () => state.autoRunning ? stopAuto('Autoplay stopped') : menu?.el.id === 'autoMenu' ? closeMenus() : openAutoMenu();
+$('#setbtn').onclick = () => menu?.el.id === 'setMenu' ? closeMenus() : openSetMenu();
+$('#snd').onclick = () => { state.sound = !state.sound; refreshHud(); };
+$('#mystery').onclick = () => { state.mystery = !state.mystery; saveMystery(state.mystery); refreshHud(); };
+const openPanel = show => { closeMenus(); if (state.autoRunning) stopAuto('Autoplay stopped'); show(); };
+$('#info').onclick = () => openPanel(paytable); $('#maths').onclick = () => openPanel(mathsPanel); $('#forcebtn').onclick = () => openPanel(forcePanel);
+document.addEventListener('pointerdown', e => { if (menu && !menu.el.contains(e.target) && !menu.anchor.contains(e.target)) closeMenus(); }, true);
+addEventListener('resize', placeMenu); addEventListener('scroll', placeMenu, true);
+$('#sheet').addEventListener('click', e => { if (e.target.closest('[data-close]')) closeModal && closeModal(); });
+document.addEventListener('keydown', e => {
+  if (e.code === 'Escape') { closeMenus(); closeModal && closeModal(); }
+  if (e.code !== 'Space' || closeModal || menu) return; e.preventDefault();
+  if (document.body.classList.contains('ending')) { if (!e.repeat) $('#hwend').click(); return; }
+  if (!e.repeat) pressSpin();
+});
+refreshHud(); preview();
+window.LL = { state, Engine, doSpin };
+})();
+
+</script>
+</body></html>
