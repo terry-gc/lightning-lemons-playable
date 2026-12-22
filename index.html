@@ -511,9 +511,9 @@ const Engine = (() => {
     return marg.map((w, m) => [m, w]);
   }
 
-  /* The Hold & Win feature, played after the base spin `o` has triggered it. Mirrors HoldAndWinLogic.cpp (v0-0-9-1, commit ffc4073).
+  /* The Hold & Win feature, played after the base spin `o` has triggered it. Tables follow v0-0-9-1. Unused Boost and Multi marks stay for the next spin.
      The version is drawn from holdAndWinVariantN, where N is the number of prizes that triggered the feature (2 to 6).
-     8 version combinations (bitmask: boost=1, multi=2, split=4); Boost and Multi cells are re-selected afresh every spin.
+     8 version combinations (bitmask: boost=1, multi=2, split=4); unused Boost and Multi cells stay, and a used cell is replaced.
      A forced version skips the draw, so the version forces still override the count table. */
   function feature(o, rng, forcedVariant) {
     let variantNo = forcedVariant;
@@ -584,8 +584,8 @@ const Engine = (() => {
         }
         ph.multi = mult;
       }
-      // Every spin selects its marks afresh, whether or not they were hit.
-      boostMarks = []; multiMarks = []; topUp();
+      // A feature that was not used keeps its marks. A used mark was removed above, so top that feature back up.
+      topUp();
       if (hasS && pick(rng, HW.splitSpin, 1)[0] === 1) ph.splitCopies = M.ints.holdAndWinSplitCopies;
       const phaseValue = ph.coins.reduce((a,c) => a + c.value, 0) * ph.splitCopies;
       for (const c of collectors) c.total += phaseValue;
@@ -1190,22 +1190,39 @@ function marksNeedEntrance(prevKeys, marks, used) {
 /* Clear the remembered Hold & Win zones at the start of a feature. */
 function resetHwMarkAnim() { hwMarkAnim = { boost: null, multi: null, boostUsed: false, multiUsed: false }; }
 /* Render active Boost and/or Multi cell marks for the current Hold & Win respin. A cell can hold both marks simultaneously.
-   A feature that was not used keeps its markers still. The entrance animation runs only when that feature was used and its zones changed. */
+   Markers stay on screen between respins. A feature that was not used keeps its markers still.
+   The entrance animation runs only when that feature was used and its zones changed. */
 function syncMarks(boostMarks = [], multiMarks = []) {
   const animBoost = marksNeedEntrance(hwMarkAnim.boost, boostMarks, hwMarkAnim.boostUsed);
   const animMulti = marksNeedEntrance(hwMarkAnim.multi, multiMarks, hwMarkAnim.multiUsed);
-  clearMarks();
   const byKey = new Map();
   for (const m of boostMarks) { const k = m.reel + ',' + m.row; byKey.set(k, { ...m, b: true, m: false }); }
   for (const m of multiMarks) { const k = m.reel + ',' + m.row; const cur = byKey.get(k); if (cur) cur.m = true; else byKey.set(k, { ...m, b: false, m: true }); }
-  let animated = false;
+  const want = new Map();
   for (const [k, info] of byKey) {
-    const cl = cell(info.reel, info.row);
     const cls = info.b && info.m ? 'both' : info.b ? 'boost' : 'multi';
     const lbl = info.b && info.m ? '<span class="mb">BOOST</span><span>·</span><span class="mm">MULTI</span>' : info.b ? 'BOOST' : 'MULTI';
     const animate = (info.b && animBoost) || (info.m && animMulti);
-    cl.insertAdjacentHTML('afterbegin', `<div class="mark ${cls}${animate ? ' new' : ''}" data-k="${k}"><b>${lbl}</b></div>`);
-    if (animate) animated = true;
+    want.set(k, { info, cls, lbl, animate });
+  }
+  let animated = false;
+  for (const el of $$('.mark')) {
+    const next = want.get(el.dataset.k);
+    if (!next) { el.remove(); continue; }
+    const cls = `mark ${next.cls}`;
+    if (el.className.split(' ').filter(c => c === 'mark' || c === 'boost' || c === 'multi' || c === 'both').join(' ') !== cls || el.querySelector('b')?.innerHTML !== next.lbl) {
+      el.className = cls + (next.animate ? ' new' : '');
+      el.querySelector('b').innerHTML = next.lbl;
+      if (next.animate) animated = true;
+    } else {
+      el.classList.remove('hit', 'new');
+    }
+    want.delete(el.dataset.k);
+  }
+  for (const [k, next] of want) {
+    const cl = cell(next.info.reel, next.info.row);
+    cl.insertAdjacentHTML('afterbegin', `<div class="mark ${next.cls}${next.animate ? ' new' : ''}" data-k="${k}"><b>${next.lbl}</b></div>`);
+    if (next.animate) animated = true;
   }
   hwMarkAnim.boost = markKeys(boostMarks);
   hwMarkAnim.multi = markKeys(multiMarks);
@@ -1227,12 +1244,11 @@ const spinCells = () => [...prizeCells(), ...[...$(`.col[data-r="1"]`).children]
 const STOP_GAP = 75;                  // Hold & Win: ms between one cell stopping and the next
 /* all cells spin together, then stop one at a time: reel 1 top to bottom, then reel 2, then reel 3.
    landing = cells which receive a prize or Collector; onStop(cell) runs as each of those stops.
-   marks = Boost/Multi zones for this spin. They are shown only after the reels have started, never in the idle gap before it. */
+   marks = Boost/Multi zones for this spin. They stay visible between respins. */
 async function spinPrizeCells(ms, landing = [], onStop = null, marks = null) {
   const set = new Set(spinCells()), cs = [0,1,2].flatMap(r => [...$(`.col[data-r="${r}"]`).children].filter(c => set.has(c)));
-  clearMarks();                                                               // idle board stays clear until this spin starts
   cs.forEach(c => { if (c.classList.contains('ghost')) clearCell(c); c.classList.remove('blank'); c.classList.add('rspin'); }); beep(200, .12, 'square', .04);
-  if (marks) syncMarks(marks.boost, marks.multi);                              // zones are chosen for the spin, and appear once the reels are moving
+  if (marks) syncMarks(marks.boost, marks.multi);                              // unchanged zones stay; a used feature updates only when its cells changed
   await realDelay(ms*.6);
   for (const c of cs) {
     c.classList.remove('rspin');                                              // this cell stops: show its result
@@ -1244,8 +1260,7 @@ async function spinPrizeCells(ms, landing = [], onStop = null, marks = null) {
 async function deadRespin(st, text, marks) {
   st.lives--; setLives(st.lives); status(text || `Respin: ${st.lives} left`);
   await spinPrizeCells(HW_SPIN, [], null, marks); beep(150, .12, 'square', .04);
-  clearMarks();                                                               // blank hold is idle: zones stay off until the next spin starts
-  await realDelay(1500);                                                      // nothing landed: hold the blank result before the next spin
+  await realDelay(1500);                                                      // nothing landed: hold the blank result, with the zones still visible
 }
 
 /* Apply Hold & Win marked-cell bonuses in order: BOOST first, then MULTI, animating each god like the base game. */
@@ -1307,9 +1322,9 @@ async function playPhase(ph, f, st) {
   await delay(800);
   if (f.variantNo & (Engine.COLLECT_BONUS.boost | Engine.COLLECT_BONUS.multiplier)) {
     await applyMods(ph);
-    hwMarkAnim.boostUsed = ph.coins.some(c => c.boostSteps > 0);             // next show animates Boost only if this spin used it
+    hwMarkAnim.boostUsed = ph.coins.some(c => c.boostSteps > 0);             // animate Boost only if this spin used it and the zones changed
     hwMarkAnim.multiUsed = ph.coins.some(c => c.multi > 0);
-    clearMarks();                                                             // this spin's zones are done; the next set is not shown in the idle gap
+    syncMarks(ph.boostMarksAfter, ph.multiMarksAfter);                        // unused zones stay; a used feature moves only the cells that changed
     await delay(300);
   }
   if (ph.splitCopies > 1) {
@@ -1331,10 +1346,9 @@ function hwVarText(mask) {
   const parts = [];
   if (mask & Engine.COLLECT_BONUS.boost) parts.push(`${Engine.M.ints.holdAndWinBoostCells} cells are marked BOOST each spin (climbs up the value list).`);
   if (mask & Engine.COLLECT_BONUS.multiplier) parts.push(`${Engine.M.ints.holdAndWinMultiplierCells} cells are marked MULTI each spin (×2 to ×4).`);
-  if (mask & Engine.COLLECT_BONUS.split) parts.push('1 in 2 chance per landing that every prize splits in two.');
+  if (mask & Engine.COLLECT_BONUS.split) parts.push('65% chance per landing that every prize splits in two.');
   if ((mask & Engine.COLLECT_BONUS.boost) && (mask & Engine.COLLECT_BONUS.multiplier)) parts.push('Cells can carry both marks; bonuses apply in order BOOST → MULTI → SPLIT.');
-  else if (parts.length > 1) parts.push('Marks re-select afresh every spin.');
-  else if (mask & (Engine.COLLECT_BONUS.boost | Engine.COLLECT_BONUS.multiplier)) parts.push('Marks re-select afresh every spin.');
+  if (mask & (Engine.COLLECT_BONUS.boost | Engine.COLLECT_BONUS.multiplier)) parts.push('Unused marks stay in place. A used mark moves to a new cell.');
   return parts.join(' ');
 }
 async function playHoldAndWin(o, colours) {
@@ -1350,7 +1364,7 @@ async function playHoldAndWin(o, colours) {
   const chip = $('#hwvar'); chip.textContent = VARNAME[v]; chip.dataset.v = v; setLives(st.lives); centerWin(null);
   st.totals[o.collectRow] = f.trigger; placeCollector(o.collectRow, f.trigger); setTot(f.trigger);
   resetHwMarkAnim();                                                          // first zone show of this feature still plays the entrance animation
-  clearMarks();                                                               // opening idle: zones wait until the first respin starts
+  syncMarks(f.startBoostMarks, f.startMultiMarks);                             // zones stay on from the opening hold through every respin
   status(`Hold & Win: ${VARNAME[v]} version`); await delay(1000);
   for (const ph of f.phases) await playPhase(ph, f, st);
   const last = f.phases.at(-1);
@@ -1612,7 +1626,7 @@ function paytable() {
   <h3>Bonus Collects</h3><p>A one-side collect can trigger Boost, Multi, Split, or a combination (Boost+Multi, Boost+Split, Multi+Split, or all three). Boost and Multi each pick their own targeted prizes, 1 to 3 of them, and the two sets can overlap. They apply in order: Boost, then Multi, then Split.<br><b style="color:var(--purple)">Boost</b>: targeted prizes climb ${Engine.BOOSTS[0][0]} to ${Engine.BOOSTS.at(-1)[0]} places up the value list.<br><b style="color:var(--blue)">Multi</b>: targeted prizes are multiplied by ${Engine.MULTIS.map(m => '×'+m[0]).join(', ')}.<br><b style="color:var(--green)">Split</b>: every prize in view splits in two and is collected twice.</p>
   <h3>Hold &amp; Win</h3><p>Prizes on reels 1 and 3 with a Collect trigger the bonus: a 3 × 4 grid, 3 respins that reset whenever a prize lands. Prizes land on reels 1 and 3; every Collector on reel 2 collects them. A new Collector can land (up to 4).<br>The version depends on how many prizes triggered the feature (2 to 6). Overall chance of each version:<br>
   <b style="color:var(--gold)">Standard</b> ${(vw.standard*100).toFixed(0)}% · <b style="color:var(--purple)">Boost</b> ${(vw.boost*100).toFixed(0)}% · <b style="color:var(--blue)">Multi</b> ${(vw.multi*100).toFixed(0)}% · <b style="color:var(--green)">Split</b> ${(vw.split*100).toFixed(0)}% · <b>Boost+Multi</b> ${(vw.bm*100).toFixed(0)}% · <b>Boost+Split</b> ${(vw.bs*100).toFixed(0)}% · <b>Multi+Split</b> ${(vw.ms*100).toFixed(0)}% · <b>All 3</b> ${(vw.bms*100).toFixed(0)}%<br>
-  <b>Boost</b>: ${Engine.M.ints.holdAndWinBoostCells} of the 8 prize cells are marked each spin. A prize landing on one climbs ${W.boostSteps[0][0]} to ${W.boostSteps.at(-1)[0]} places up the value list. <b>Multi</b>: ${Engine.M.ints.holdAndWinMultiplierCells} marked cells each spin; a prize landing on one is multiplied by ${W.multiplier.map(m => '×' + m[0]).join(', ')}. Marks are re-selected afresh every spin and a cell can hold both. <b>Split</b>: each time prizes land, a 65% chance every prize pays twice. Order: Boost, then Multi, then Split.</p>
+  <b>Boost</b>: ${Engine.M.ints.holdAndWinBoostCells} of the 8 prize cells are marked each spin. A prize landing on one climbs ${W.boostSteps[0][0]} to ${W.boostSteps.at(-1)[0]} places up the value list. <b>Multi</b>: ${Engine.M.ints.holdAndWinMultiplierCells} marked cells each spin; a prize landing on one is multiplied by ${W.multiplier.map(m => '×' + m[0]).join(', ')}. Unused marks stay in place between respins. A used mark moves to a new cell. A cell can hold both. <b>Split</b>: each time prizes land, a 65% chance every prize pays twice. Order: Boost, then Multi, then Split.</p>
   <p style="font-size:12px">Growth of the lemon gods is for entertainment only and does not influence the odds of winning. Malfunction voids all pays and plays.</p>
   <button class="primary" data-close>BACK</button>`);
 }
