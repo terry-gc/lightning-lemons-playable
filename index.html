@@ -514,7 +514,7 @@ const Engine = (() => {
   /* The Hold & Win feature, played after the base spin `o` has triggered it. Tables follow v0-0-9-1. Unused Boost and Multi marks stay for the next spin.
      The version is drawn from holdAndWinVariantN, where N is the number of prizes that triggered the feature (2 to 6).
      8 version combinations (bitmask: boost=1, multi=2, split=4); unused Boost and Multi cells stay, and a used cell is replaced.
-     A forced version skips the draw, so the version forces still override the count table. */
+     A forced version skips the draw only when the H&W weight table gives that version a weight above zero for this trigger coin count. */
   function feature(o, rng, forcedVariant) {
     let variantNo = forcedVariant;
     if (variantNo == null) {
@@ -1486,9 +1486,14 @@ const FORCES = {
   'Line win > 2×': o => o.lineX > 2 && !o.collectX,
   'Prizes, no Collect': o => o.collectRow < 0 && o.prizes.length >= 2,
   'Anticipation miss': o => o.collectRow >= 0 && o.grid[0].includes('PRIZE') && !o.hwTrigger,
-  'Hold & Win: Standard': o => o.hwTrigger, 'Hold & Win: Boost': o => o.hwTrigger, 'Hold & Win: Multi': o => o.hwTrigger, 'Hold & Win: Split': o => o.hwTrigger,
-  'Hold & Win: Boost + Multi': o => o.hwTrigger, 'Hold & Win: Boost + Split': o => o.hwTrigger, 'Hold & Win: Multi + Split': o => o.hwTrigger,
-  'Hold & Win: Boost + Multi + Split': o => o.hwTrigger,
+  'Hold & Win: Standard': o => o.hwTrigger && variantAllowed(o.prizes.length, 0),
+  'Hold & Win: Boost': o => o.hwTrigger && variantAllowed(o.prizes.length, 1),
+  'Hold & Win: Multi': o => o.hwTrigger && variantAllowed(o.prizes.length, 2),
+  'Hold & Win: Split': o => o.hwTrigger && variantAllowed(o.prizes.length, 4),
+  'Hold & Win: Boost + Multi': o => o.hwTrigger && variantAllowed(o.prizes.length, 3),
+  'Hold & Win: Boost + Split': o => o.hwTrigger && variantAllowed(o.prizes.length, 5),
+  'Hold & Win: Multi + Split': o => o.hwTrigger && variantAllowed(o.prizes.length, 6),
+  'Hold & Win: Boost + Multi + Split': o => o.hwTrigger && variantAllowed(o.prizes.length, 7),
   'Hold & Win: Extra Collector': o => o.hwTrigger && o.feature && o.feature.collectors.length > 1,
   'Big win (15×+)': o => o.totalX >= 15,
 };
@@ -1504,6 +1509,13 @@ const FORCE_VARIANT = {
   'Hold & Win: Boost + Multi': 3, 'Hold & Win: Boost + Split': 5, 'Hold & Win: Multi + Split': 6,
   'Hold & Win: Boost + Multi + Split': 7
 };
+/* True when the H&W sheet weight for this version and trigger coin count is above zero. */
+function variantAllowed(prizeCount, variantNo) {
+  const table = Engine.HW.variantByCount[prizeCount];
+  if (!table) return false;
+  const row = table.find(entry => entry[0] === variantNo);
+  return !!row && row[1] > 0;
+}
 function outcome() {
   const keep = r => { state.lastOutcome = structuredClone(r.o); return r; };
   if (state.force === '__last' && state.lastOutcome) { state.force = null; return { o: structuredClone(state.lastOutcome), forced: true }; }   // the same game again
