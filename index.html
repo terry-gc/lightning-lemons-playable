@@ -1177,21 +1177,41 @@ function setLives(n, refill) {
 const setTot = x => { const t = $('#hwtot'); setNum(t, fx(x)); };
 /* Remove Boost and Multi zone marks. Used in the idle gap before the next Hold & Win spin. */
 function clearMarks() { $$('.mark').forEach(el => el.remove()); }
-/* Render active Boost and/or Multi cell marks for the current Hold & Win respin. A cell can hold both marks simultaneously. */
+/* Zones last shown in this Hold & Win, and whether that spin used each feature. */
+let hwMarkAnim = { boost: null, multi: null, boostUsed: false, multiUsed: false };
+/* Stable key list for a set of marked cells. */
+function markKeys(marks) { return marks.map(m => m.reel + ',' + m.row).sort().join('|'); }
+/* Entrance animation plays on the first show, and later only when that feature was used and its zones changed. */
+function marksNeedEntrance(prevKeys, marks, used) {
+  if (!marks.length) return false;
+  if (prevKeys === null) return true;
+  return used && prevKeys !== markKeys(marks);
+}
+/* Clear the remembered Hold & Win zones at the start of a feature. */
+function resetHwMarkAnim() { hwMarkAnim = { boost: null, multi: null, boostUsed: false, multiUsed: false }; }
+/* Render active Boost and/or Multi cell marks for the current Hold & Win respin. A cell can hold both marks simultaneously.
+   A feature that was not used keeps its markers still. The entrance animation runs only when that feature was used and its zones changed. */
 function syncMarks(boostMarks = [], multiMarks = []) {
+  const animBoost = marksNeedEntrance(hwMarkAnim.boost, boostMarks, hwMarkAnim.boostUsed);
+  const animMulti = marksNeedEntrance(hwMarkAnim.multi, multiMarks, hwMarkAnim.multiUsed);
   clearMarks();
   const byKey = new Map();
   for (const m of boostMarks) { const k = m.reel + ',' + m.row; byKey.set(k, { ...m, b: true, m: false }); }
   for (const m of multiMarks) { const k = m.reel + ',' + m.row; const cur = byKey.get(k); if (cur) cur.m = true; else byKey.set(k, { ...m, b: false, m: true }); }
-  let added = false;
+  let animated = false;
   for (const [k, info] of byKey) {
     const cl = cell(info.reel, info.row);
     const cls = info.b && info.m ? 'both' : info.b ? 'boost' : 'multi';
     const lbl = info.b && info.m ? '<span class="mb">BOOST</span><span>·</span><span class="mm">MULTI</span>' : info.b ? 'BOOST' : 'MULTI';
-    cl.insertAdjacentHTML('afterbegin', `<div class="mark ${cls} new" data-k="${k}"><b>${lbl}</b></div>`);
-    added = true;
+    const animate = (info.b && animBoost) || (info.m && animMulti);
+    cl.insertAdjacentHTML('afterbegin', `<div class="mark ${cls}${animate ? ' new' : ''}" data-k="${k}"><b>${lbl}</b></div>`);
+    if (animate) animated = true;
   }
-  if (added) beep(520, .08, 'sine', .05);
+  hwMarkAnim.boost = markKeys(boostMarks);
+  hwMarkAnim.multi = markKeys(multiMarks);
+  hwMarkAnim.boostUsed = false;
+  hwMarkAnim.multiUsed = false;
+  if (animated) beep(520, .08, 'sine', .05);
 }
 function placeCollector(row, total, animate) {
   const cl = cell(1, row); cl.dataset.s = 'COLLECT'; cl.insertAdjacentHTML('beforeend', Art.S.COLLECT + `<div class="val">${Art.num(fx(total))}</div>`);
@@ -1287,6 +1307,8 @@ async function playPhase(ph, f, st) {
   await delay(800);
   if (f.variantNo & (Engine.COLLECT_BONUS.boost | Engine.COLLECT_BONUS.multiplier)) {
     await applyMods(ph);
+    hwMarkAnim.boostUsed = ph.coins.some(c => c.boostSteps > 0);             // next show animates Boost only if this spin used it
+    hwMarkAnim.multiUsed = ph.coins.some(c => c.multi > 0);
     clearMarks();                                                             // this spin's zones are done; the next set is not shown in the idle gap
     await delay(300);
   }
@@ -1327,6 +1349,7 @@ async function playHoldAndWin(o, colours) {
   for (let r = 0; r < 3; r++) $(`.col[data-r="${r}"]`).innerHTML = Array.from({ length: Engine.HW_ROWS }, () => `<div class="cell${r !== 1 ? ' pc' : ''}"></div>`).join('');
   const chip = $('#hwvar'); chip.textContent = VARNAME[v]; chip.dataset.v = v; setLives(st.lives); centerWin(null);
   st.totals[o.collectRow] = f.trigger; placeCollector(o.collectRow, f.trigger); setTot(f.trigger);
+  resetHwMarkAnim();                                                          // first zone show of this feature still plays the entrance animation
   clearMarks();                                                               // opening idle: zones wait until the first respin starts
   status(`Hold & Win: ${VARNAME[v]} version`); await delay(1000);
   for (const ph of f.phases) await playPhase(ph, f, st);
