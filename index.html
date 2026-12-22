@@ -680,6 +680,7 @@ const Art = (() => {
   for (const k of ['WILD','HP5','HP4','HP3','HP2','HP1','LP4','LP3','LP2','LP1']) S[k] = img(k, k);
   S.COLLECT = img('collect', 'Collect');
   for (const k of Object.keys(COL)) S['PRIZE_' + k] = img('prize_' + k, k + ' Instant Prize');   // coin colour matches its lemon god
+  S.PRIZE_neutral = img('prize_neutral', 'Instant Prize');   // Hold & Win coin: gold, with no boost/multi/split colour
   const GOD = { multi: 'Zeus', split: 'Ares', boost: 'Hephaestus' };
   const god = k => img('god_' + k, GOD[k]);
   const frame = (rows = 3) => `<img class="frame" src="img/frame${rows > 3 ? 4 : 3}.webp" alt="">`;
@@ -757,7 +758,6 @@ function tween(ms, step) {
 /* ---------- grid ---------- */
 const symKey = (s, colour) => s === 'PRIZE' ? 'PRIZE_' + (colour || 'multi') : s;
 const randKind = (kinds = KINDS) => kinds[Math.random()*kinds.length|0];
-let hwCoinKinds = KINDS;   // prize-coin types allowed in the current Hold & Win; Standard keeps all three
 /* Display-only coin value, drawn from the same weights, for symbols with no maths value (spinning fillers) */
 function randValue() {
   const c = Engine.M.coins; let r = Math.random() * c.reduce((a,e) => a + e[1], 0);
@@ -1235,10 +1235,10 @@ function placeCollector(row, total, animate) {
   if (animate) { cl.classList.add('land'); beep(880, .2, 'sine', .08); }
 }
 function setCollector(row, total) { const v = valueEl(cell(1, row)); setNum(v, fx(total)); bump(v); }
-/* Land a Hold & Win prize coin using only the types allowed for the active version. */
+/* Land a Hold & Win prize coin. Every version, including Standard and every combo, uses the same neutral coin image. */
 function landCoin(c) {
-  const cl = cell(c.reel, c.row), colour = randKind(hwCoinKinds); clearCell(cl); cl.dataset.s = 'PRIZE';
-  cl.insertAdjacentHTML('beforeend', Art.S['PRIZE_' + colour] + coinHTML(c.start, false)); cl.classList.add('land'); beep(660, .15, 'sine', .07);
+  const cl = cell(c.reel, c.row); clearCell(cl); cl.dataset.s = 'PRIZE';
+  cl.insertAdjacentHTML('beforeend', Art.S.PRIZE_neutral + coinHTML(c.start, false)); cl.classList.add('land'); beep(660, .15, 'sine', .07);
 }
 const spinCells = () => [...prizeCells(), ...[...$(`.col[data-r="1"]`).children].filter(c => c.dataset.s !== 'COLLECT')];   // reel 2 spins too, except where a Collector is locked
 const STOP_GAP = 75;                  // Hold & Win: ms between one cell stopping and the next
@@ -1357,7 +1357,6 @@ async function playHoldAndWin(o, colours) {
   await popup(`${introTop}<div class="artpop"><div class="in"><h2>HOLD &amp; WIN</h2><b>${VARNAME[v]} version</b><p>${hwVarText(f.variantNo)}</p><p>${fx(f.trigger)} bet is already in the Collector.</p></div></div><button class="primary" data-close>START</button>`);
   // enter the feature: feature grid, frame and HUD
   document.body.dataset.hwv = v; document.body.classList.add('hw'); jingle([330,392,494,659], .12);
-  hwCoinKinds = hwCoinTypes(f.variantNo);   // feature coins stay on the active bonus types
   gods.forEach(k => potEl(k).dataset.step = 3);
   $('.grid').style.setProperty('--rows', Engine.HW_ROWS); $('.bay .frame').replaceWith(frameEl(Engine.HW_ROWS));
   for (let r = 0; r < 3; r++) $(`.col[data-r="${r}"]`).innerHTML = Array.from({ length: Engine.HW_ROWS }, () => `<div class="cell${r !== 1 ? ' pc' : ''}"></div>`).join('');
@@ -1385,7 +1384,7 @@ async function playHoldAndWin(o, colours) {
   tween(1600, k => { const a = $('#bigamt'); if (a) setNum(a, fx(k < 1 ? Math.floor(f.total*k) : f.total)); });
   await done; document.body.classList.remove('big');
   // back to the base game: restore the exact trigger view and base pot states
-  document.body.classList.remove('hw'); hwCoinKinds = KINDS; KINDS.forEach(syncPot); $('.grid').style.setProperty('--rows', 3); $('.bay .frame').replaceWith(frameEl(3));
+  document.body.classList.remove('hw'); KINDS.forEach(syncPot); $('.grid').style.setProperty('--rows', 3); $('.bay .frame').replaceWith(frameEl(3));
   for (let r = 0; r < 3; r++) paintCol(r, o.grid[r], colours[r], [0,1,2].map(w => valueAt(o, r, w)));
   o.lines.wins.forEach(w => Engine.LINES[w.line].forEach((row,r) => cell(r,row).classList.add('win')));
   o.prizes.forEach(p => cell(p.reel, p.row).classList.add('dim'));
@@ -1636,7 +1635,7 @@ function paytable() {
   <h3>5 win lines</h3><div class="linepics">${Engine.LINES.map(l => `<div>${[0,1,2].map(row => [0,1,2].map(r => `<i class="${l[r]===row?'on':''}"></i>`).join('')).join('')}</div>`).join('')}</div>
   <h3>Instant Prizes and Collect</h3><div class="linepics">${SHOW.map(k => `<span class="icon">${Art.S['PRIZE_'+k]}</span>`).join('')}</div><p>The purple, blue and green lemon coins are the Instant Prizes. They land on reels 1 and 3 and Collect on reel 2. Each shows its coin value as it lands; it is paid when collected. Values: ${L.map(x => jpName(x) ? jpName(x) + ' ' + x + '×' : x + '×').join(', ')}.</p>
   <h3>Bonus Collects</h3><p>A one-side collect can trigger Boost, Multi, Split, or a combination (Boost+Multi, Boost+Split, Multi+Split, or all three). Boost and Multi each pick their own targeted prizes, 1 to 3 of them, and the two sets can overlap. They apply in order: Boost, then Multi, then Split.<br><b style="color:var(--purple)">Boost</b>: targeted prizes climb ${Engine.BOOSTS[0][0]} to ${Engine.BOOSTS.at(-1)[0]} places up the value list.<br><b style="color:var(--blue)">Multi</b>: targeted prizes are multiplied by ${Engine.MULTIS.map(m => '×'+m[0]).join(', ')}.<br><b style="color:var(--green)">Split</b>: every prize in view splits in two and is collected twice.</p>
-  <h3>Hold &amp; Win</h3><p>Prizes on reels 1 and 3 with a Collect trigger the bonus: a 3 × 4 grid, 3 respins that reset whenever a prize lands. Prizes land on reels 1 and 3; every Collector on reel 2 collects them. A new Collector can land (up to 4).<br>The version depends on how many prizes triggered the feature (2 to 6). Overall chance of each version:<br>
+  <h3>Hold &amp; Win</h3><p>Prizes on reels 1 and 3 with a Collect trigger the bonus: a 3 × 4 grid, 3 respins that reset whenever a prize lands. Every Hold &amp; Win prize, in Standard and in every combination, uses the same gold coin with no colour. Prizes land on reels 1 and 3; every Collector on reel 2 collects them. A new Collector can land (up to 4).<br>The version depends on how many prizes triggered the feature (2 to 6). Overall chance of each version:<br>
   <b style="color:var(--gold)">Standard</b> ${(vw.standard*100).toFixed(0)}% · <b style="color:var(--purple)">Boost</b> ${(vw.boost*100).toFixed(0)}% · <b style="color:var(--blue)">Multi</b> ${(vw.multi*100).toFixed(0)}% · <b style="color:var(--green)">Split</b> ${(vw.split*100).toFixed(0)}% · <b>Boost+Multi</b> ${(vw.bm*100).toFixed(0)}% · <b>Boost+Split</b> ${(vw.bs*100).toFixed(0)}% · <b>Multi+Split</b> ${(vw.ms*100).toFixed(0)}% · <b>All 3</b> ${(vw.bms*100).toFixed(0)}%<br>
   <b>Boost</b>: ${Engine.M.ints.holdAndWinBoostCells} of the 8 prize cells are marked each spin. A prize landing on one climbs ${W.boostSteps[0][0]} to ${W.boostSteps.at(-1)[0]} places up the value list. <b>Multi</b>: ${Engine.M.ints.holdAndWinMultiplierCells} marked cells each spin; a prize landing on one is multiplied by ${W.multiplier.map(m => '×' + m[0]).join(', ')}. Unused marks stay in place between respins. A used mark moves to a new cell. A cell can hold both. <b>Split</b>: each time prizes land, a 65% chance every prize pays twice. Order: Boost, then Multi, then Split.</p>
   <p style="font-size:12px">Growth of the lemon gods is for entertainment only and does not influence the odds of winning. Malfunction voids all pays and plays.</p>
