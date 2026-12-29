@@ -545,9 +545,10 @@ const Engine = (() => {
     return marg.map((w, m) => [m, w]);
   }
 
-  /* The Hold & Win feature, played after the base spin `o` has triggered it. Tables follow v1-1-0. Unused Boost and Multi marks stay for the next spin.
+  /* The Hold & Win feature, played after the base spin `o` has triggered it. Tables follow v1-1-0.
      The version is drawn from holdAndWinVariantN, where N is the number of prizes that triggered the feature (2 to 6).
-     8 version combinations (bitmask: boost=1, multi=2, split=4); unused Boost and Multi cells stay, and a used cell is replaced.
+     8 version combinations (bitmask: boost=1, multi=2, split=4).
+     If no Boost or Multi zone was used, every zone stays. If at least one zone of either type was used, every active Boost and Multi zone is rechosen for the next respin.
      A forced version skips the draw only when the H&W weight table gives that version a weight above zero for this trigger coin count. */
   function feature(o, rng, forcedVariant) {
     let variantNo = forcedVariant;
@@ -618,8 +619,10 @@ const Engine = (() => {
         }
         ph.multi = mult;
       }
-      // A feature that was not used keeps its marks. A used mark was removed above, so top that feature back up.
-      topUp();
+      // No zone used: every mark stays. Any used Boost or Multi zone: rechoose every active mark, including unused ones.
+      const boostUsed = hasB && boostMarks.length < M.ints.holdAndWinBoostCells;
+      const multiUsed = hasM && multiMarks.length < M.ints.holdAndWinMultiplierCells;
+      if (boostUsed || multiUsed) { boostMarks = []; multiMarks = []; topUp(); }
       if (hasS && pick(rng, HW.splitSpin, 1)[0] === 1) ph.splitCopies = M.ints.holdAndWinSplitCopies;
       const phaseValue = ph.coins.reduce((a,c) => a + c.value, 0) * ph.splitCopies;
       for (const c of collectors) c.total += phaseValue;
@@ -1226,7 +1229,7 @@ function clearMarks() { $$('.mark').forEach(el => el.remove()); }
 let hwMarkAnim = { boost: null, multi: null, boostUsed: false, multiUsed: false };
 /* Stable key list for a set of marked cells. */
 function markKeys(marks) { return marks.map(m => m.reel + ',' + m.row).sort().join('|'); }
-/* Entrance animation plays on the first show, and later only when that feature was used and its zones changed. */
+/* Entrance animation plays on the first show, and later only when a zone was used and this feature's cells changed. */
 function marksNeedEntrance(prevKeys, marks, used) {
   if (!marks.length) return false;
   if (prevKeys === null) return true;
@@ -1235,8 +1238,8 @@ function marksNeedEntrance(prevKeys, marks, used) {
 /* Clear the remembered Hold & Win zones at the start of a feature. */
 function resetHwMarkAnim() { hwMarkAnim = { boost: null, multi: null, boostUsed: false, multiUsed: false }; }
 /* Render active Boost and/or Multi cell marks for the current Hold & Win respin. A cell can hold both marks simultaneously.
-   Markers stay on screen between respins. A feature that was not used keeps its markers still.
-   The entrance animation runs only when that feature was used and its zones changed. */
+   Markers stay on screen between respins. If no zone was used, every marker stays still.
+   If any zone was used, the next positions appear when the next reels start, with the entrance animation on cells that changed. */
 function syncMarks(boostMarks = [], multiMarks = []) {
   const animBoost = marksNeedEntrance(hwMarkAnim.boost, boostMarks, hwMarkAnim.boostUsed);
   const animMulti = marksNeedEntrance(hwMarkAnim.multi, multiMarks, hwMarkAnim.multiUsed);
@@ -1293,7 +1296,7 @@ const STOP_GAP = 75;                  // Hold & Win: ms between one cell stoppin
 async function spinPrizeCells(ms, landing = [], onStop = null, marks = null) {
   const set = new Set(spinCells()), cs = [0,1,2].flatMap(r => [...$(`.col[data-r="${r}"]`).children].filter(c => set.has(c)));
   cs.forEach(c => { if (c.classList.contains('ghost')) clearCell(c); c.classList.remove('blank'); c.classList.add('rspin'); }); beep(200, .12, 'square', .04);
-  if (marks) syncMarks(marks.boost, marks.multi);                              // unchanged zones stay; a used feature updates only when its cells changed
+  if (marks) syncMarks(marks.boost, marks.multi);                              // new zone positions appear only once the reels have started
   await realDelay(ms*.6);
   for (const c of cs) {
     c.classList.remove('rspin');                                              // this cell stops: show its result
@@ -1367,9 +1370,9 @@ async function playPhase(ph, f, st) {
   await delay(800);
   if (f.variantNo & (Engine.COLLECT_BONUS.boost | Engine.COLLECT_BONUS.multiplier)) {
     await applyMods(ph);
-    hwMarkAnim.boostUsed = ph.coins.some(c => c.boostSteps > 0);             // animate Boost only if this spin used it and the zones changed
-    hwMarkAnim.multiUsed = ph.coins.some(c => c.multi > 0);
-    syncMarks(ph.boostMarksAfter, ph.multiMarksAfter);                        // unused zones stay; a used feature moves only the cells that changed
+    const zoneUsed = ph.coins.some(c => c.boostSteps > 0 || c.multi > 0);
+    hwMarkAnim.boostUsed = zoneUsed;                                         // any used zone rechooses both types; the move waits until the next reels start
+    hwMarkAnim.multiUsed = zoneUsed;
     await delay(300);
   }
   if (ph.splitCopies > 1) {
@@ -1393,7 +1396,7 @@ function hwVarText(mask) {
   if (mask & Engine.COLLECT_BONUS.multiplier) parts.push(`${Engine.M.ints.holdAndWinMultiplierCells} cells are marked MULTI each spin (×2 to ×4).`);
   if (mask & Engine.COLLECT_BONUS.split) parts.push('65% chance per landing that every prize splits in two.');
   if ((mask & Engine.COLLECT_BONUS.boost) && (mask & Engine.COLLECT_BONUS.multiplier)) parts.push('Cells can carry both marks; bonuses apply in order BOOST → MULTI → SPLIT.');
-  if (mask & (Engine.COLLECT_BONUS.boost | Engine.COLLECT_BONUS.multiplier)) parts.push('Unused marks stay in place. A used mark moves to a new cell.');
+  if (mask & (Engine.COLLECT_BONUS.boost | Engine.COLLECT_BONUS.multiplier)) parts.push('If no zone is used, every mark stays. If any Boost or Multi zone is used, every mark is chosen again for the next spin.');
   return parts.join(' ');
 }
 async function playHoldAndWin(o, colours) {
@@ -1685,7 +1688,7 @@ function paytable() {
   <h3>Bonus Collects</h3><p>A one-side collect can trigger Boost, Multi, Split, or a combination (Boost+Multi, Boost+Split, Multi+Split, or all three). Boost and Multi each pick their own targeted prizes, 1 to 3 of them, and the two sets can overlap. They apply in order: Boost, then Multi, then Split.<br><b style="color:var(--purple)">Boost</b>: targeted prizes climb ${Engine.BOOSTS[0][0]} to ${Engine.BOOSTS.at(-1)[0]} places up the value list.<br><b style="color:var(--blue)">Multi</b>: targeted prizes are multiplied by ${Engine.MULTIS.map(m => '×'+m[0]).join(', ')}.<br><b style="color:var(--green)">Split</b>: every prize in view splits in two and is collected twice.</p>
   <h3>Hold &amp; Win</h3><p>Prizes on reels 1 and 3 with a Collect trigger the bonus: a 3 × 4 grid, 3 respins that reset whenever a prize lands. Every Hold &amp; Win prize, in Standard and in every combination, uses the same gold coin with no colour. Prizes land on reels 1 and 3; every Collector on reel 2 collects them. A new Collector can land (up to 4).<br>The version depends on how many prizes triggered the feature (2 to 6). Overall chance of each version:<br>
   <b style="color:var(--gold)">Standard</b> ${(vw.standard*100).toFixed(0)}% · <b style="color:var(--purple)">Boost</b> ${(vw.boost*100).toFixed(0)}% · <b style="color:var(--blue)">Multi</b> ${(vw.multi*100).toFixed(0)}% · <b style="color:var(--green)">Split</b> ${(vw.split*100).toFixed(0)}% · <b>Boost+Multi</b> ${(vw.bm*100).toFixed(0)}% · <b>Boost+Split</b> ${(vw.bs*100).toFixed(0)}% · <b>Multi+Split</b> ${(vw.ms*100).toFixed(0)}% · <b>All 3</b> ${(vw.bms*100).toFixed(0)}%<br>
-  <b>Boost</b>: ${Engine.M.ints.holdAndWinBoostCells} of the 8 prize cells are marked each spin. A prize landing on one climbs ${W.boostSteps[0][0]} to ${W.boostSteps.at(-1)[0]} places up the value list. <b>Multi</b>: ${Engine.M.ints.holdAndWinMultiplierCells} marked cells each spin; a prize landing on one is multiplied by ${W.multiplier.map(m => '×' + m[0]).join(', ')}. Unused marks stay in place between respins. A used mark moves to a new cell. A cell can hold both. <b>Split</b>: each time prizes land, a 65% chance every prize pays twice. Order: Boost, then Multi, then Split.</p>
+  <b>Boost</b>: ${Engine.M.ints.holdAndWinBoostCells} of the 8 prize cells are marked each spin. A prize landing on one climbs ${W.boostSteps[0][0]} to ${W.boostSteps.at(-1)[0]} places up the value list. <b>Multi</b>: ${Engine.M.ints.holdAndWinMultiplierCells} marked cells each spin; a prize landing on one is multiplied by ${W.multiplier.map(m => '×' + m[0]).join(', ')}. If no zone is used, every mark stays. If any Boost or Multi zone is used, every mark is chosen again for the next spin. A cell can hold both. <b>Split</b>: each time prizes land, a 65% chance every prize pays twice. Order: Boost, then Multi, then Split.</p>
   <p style="font-size:12px">Growth of the lemon gods is for entertainment only and does not influence the odds of winning. Malfunction voids all pays and plays.</p>
   <button class="primary" data-close>BACK</button>`);
 }
@@ -1693,11 +1696,11 @@ const pc = x => (x*100).toFixed(3) + '%';
 /* Recorded from tools/sim-ante-bets.js: 100,000,000 spins per option, seeds 1102026 onward.
    rtp pays every win on the base bet. like scales only the Hold & Win respin win by the spin cost. */
 const ANTE_SIM = [
-  { id:'Standard Game', spins:100000000, seed:1102026, cost:1, rtp:0.961323, rtpHalf:0.001605, like:0.961323, likeHalf:0.001605, lines:0.251743, cash:0.068538, bonus:0.177383, trigger:0.064312, hw:0.399348, hwLike:0.399348, anyPaid:4.627, collectHit:26.493, hwHit:104.803, hwAvg:41.853 },
-  { id:'AnteBet5', spins:100000000, seed:1202029, cost:1.5, rtp:0.773193, rtpHalf:0.001231, like:0.961812, likeHalf:0.001732, lines:0.171184, cash:0.045645, bonus:0.118289, trigger:0.060837, hw:0.377237, hwLike:0.565856, anyPaid:4.487, collectHit:26.507, hwHit:73.865, hwAvg:41.797 },
-  { id:'AnteBet10 (1)', spins:100000000, seed:1302032, cost:2, rtp:0.676147, rtpHalf:0.000970, like:0.962114, likeHalf:0.001718, lines:0.126983, cash:0.060580, bonus:0.156570, trigger:0.046046, hw:0.285967, hwLike:0.571935, anyPaid:3.994, collectHit:14.989, hwHit:73.164, hwAvg:41.845 },
-  { id:'AnteBet10 (2)', spins:100000000, seed:1402035, cost:2, rtp:0.633109, rtpHalf:0.000985, like:0.961619, likeHalf:0.001812, lines:0.128515, cash:0.034216, bonus:0.088832, trigger:0.053037, hw:0.328509, hwLike:0.657019, anyPaid:4.441, collectHit:26.500, hwHit:63.618, hwAvg:41.798 },
-  { id:'AnteBet20', spins:100000000, seed:1502038, cost:3, rtp:0.459711, rtpHalf:0.000698, like:0.964265, likeHalf:0.001905, lines:0.084900, cash:0.022813, bonus:0.059063, trigger:0.040658, hw:0.252277, hwLike:0.756831, anyPaid:4.418, collectHit:26.505, hwHit:55.301, hwAvg:41.853 },
+  { id:'Standard Game', spins:100000000, seed:1102026, cost:1, rtp:0.958411, rtpHalf:0.001583, like:0.958411, likeHalf:0.001583, lines:0.251718, cash:0.068593, bonus:0.177277, trigger:0.064324, hw:0.396499, hwLike:0.396499, anyPaid:4.627, collectHit:26.483, hwHit:104.764, hwAvg:41.539 },
+  { id:'AnteBet5', spins:100000000, seed:1202029, cost:1.5, rtp:0.771198, rtpHalf:0.001216, like:0.958858, likeHalf:0.001708, lines:0.171209, cash:0.045633, bonus:0.118205, trigger:0.060830, hw:0.375321, hwLike:0.562982, anyPaid:4.487, collectHit:26.510, hwHit:73.858, hwAvg:41.581 },
+  { id:'AnteBet10 (1)', spins:100000000, seed:1302032, cost:2, rtp:0.675235, rtpHalf:0.000966, like:0.960185, likeHalf:0.001709, lines:0.127018, cash:0.060608, bonus:0.156569, trigger:0.046089, hw:0.284951, hwLike:0.569901, anyPaid:3.994, collectHit:14.992, hwHit:73.092, hwAvg:41.655 },
+  { id:'AnteBet10 (2)', spins:100000000, seed:1402035, cost:2, rtp:0.631028, rtpHalf:0.000973, like:0.957748, likeHalf:0.001789, lines:0.128488, cash:0.034168, bonus:0.088629, trigger:0.053022, hw:0.326720, hwLike:0.653440, anyPaid:4.441, collectHit:26.509, hwHit:63.634, hwAvg:41.581 },
+  { id:'AnteBet20', spins:100000000, seed:1502038, cost:3, rtp:0.457963, rtpHalf:0.000690, like:0.958836, likeHalf:0.001877, lines:0.084902, cash:0.022859, bonus:0.059137, trigger:0.040629, hw:0.250436, hwLike:0.751309, anyPaid:4.418, collectHit:26.489, hwHit:55.328, hwAvg:41.568 },
 ];
 /* Workbook figures from the v1-1-0 ante sheets. RTP is a share of total spin cost and assumes Hold & Win pays on the total bet.
    anyPaid is the workbook Standard figure only. Ante any-paid-win rates are not in the workbook. */
@@ -1736,7 +1739,7 @@ function mathsPanel() {
   const workbook = cost === 1;
   popup(`<h2>Maths &amp; test panel</h2>
   <h3>Simulated results and workbook figures</h3>
-  <p class="note">Each option was simulated for ${fmt(ANTE_SIM[0].spins)} spins with the playable engine, including Hold &amp; Win unused Boost and Multi zones staying on the same cells. RTP is win divided by total spin cost. The 95% interval is shown beside each simulated total.</p>
+  <p class="note">Each option was simulated for ${fmt(ANTE_SIM[0].spins)} spins with the playable engine. Hold &amp; Win zones are rechosen only when at least one Boost or Multi zone is used: if none is used, every zone stays; if any is used, every active Boost and Multi zone is chosen again for the next respin. The workbook figures assume zones are rechosen every respin. RTP is win divided by total spin cost. The 95% interval is shown beside each simulated total.</p>
   <p class="note swipe">Swipe each table sideways to see every column.</p>
   <p class="note"><b>Payout basis.</b> This playable pays lines, base collects, trigger prizes and Hold &amp; Win on the $1.00 base bet. The simulated RTP column uses that rule. The workbook ante totals of about 95.8% assume Hold &amp; Win respin wins pay on the total bet, while lines, collects and trigger prizes still pay on the base bet. The like-for-like column rescales only the simulated Hold &amp; Win respin win by the spin cost, so it can be compared with those workbook totals. The gap between the two simulated columns is that payout-rule difference, not a simulation error.</p>
   <div class="scroll"><table class="sim"><tr><th>Option</th><th>Cost</th><th>Simulated RTP, Hold &amp; Win on base bet</th><th>Like-for-like RTP, Hold &amp; Win on total bet</th><th>Workbook RTP</th></tr>
@@ -1751,7 +1754,7 @@ function mathsPanel() {
   ${ANTE_SIM.map(s => { const w = ANTE_WORKBOOK[s.id]; return `<tr><td>${s.id}</td><td>Simulated</td><td>${hitText(s.anyPaid)}</td><td>${hitText(s.collectHit)}</td><td>${hitText(s.hwHit)}</td><td>${s.hwAvg.toFixed(3)}× base bet</td></tr>
     <tr><td></td><td>Workbook</td><td>${hitText(w.anyPaid)}</td><td>${hitText(w.collectHit)}</td><td>${hitText(w.hwHit)}</td><td>${w.hwAvg.toFixed(3)}× bet</td></tr>`; }).join('')}
   </table></div>
-  <p class="note">The workbook Hold &amp; Win average is 41.538×. The playable average is higher because unused Boost and Multi zones stay on the same cells. That raises both simulated totals above the exact figures that use the workbook average. Base-game lines, collects and trigger prizes match the workbook split within the simulation interval.</p>
+  <p class="note">The workbook Hold &amp; Win average is 41.538×, and those workbook figures assume zones are rechosen every respin. This playable rechooses zones only when at least one Boost or Multi zone is used. Base-game lines, collects and trigger prizes are separate from that zone rule.</p>
   <h3>Exact base-game RTP (full enumeration · v1-1-0 · ${opt.id})</h3>
   <p style="font-size:12px">Figures are a share of the ${formatMoney(spinCost())} spin cost. Hold &amp; Win pays on the ${formatMoney(BET)} base bet.${workbook ? '' : ' The workbook ante totals assume Hold &amp; Win pays on the total bet, so they are not shown here.'}</p>
   <table><tr><th></th><th>This build</th><th>Workbook</th></tr>${rows.map(r => `<tr><td>${r[0]}</td><td>${pc(ofCost(E[r[1]]))}</td><td>${workbook && r[2] != null ? pc(r[2]) : ''}</td></tr>`).join('')}

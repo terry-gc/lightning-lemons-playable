@@ -3,8 +3,9 @@
 
 /**
  * Simulate every ante bet option with the playable Engine from index.html.
- * Uses the engine's own spin, collect and Hold & Win code, including unused
- * Boost/Multi zones that stay on the same cells between respins.
+ * Uses the engine's own spin, collect and Hold & Win code. Zones are rechosen
+ * only when at least one Boost or Multi zone is used: if none is used, every
+ * zone stays; if any is used, every active Boost and Multi zone is chosen again.
  *
  * Usage:
  *   node tools/sim-ante-bets.js [--spins N] [--seed N] [--option NAME] [--pilot]
@@ -131,7 +132,7 @@ function simulateOption(Engine, id, spins, seed) {
   const cost = opt.cost;
   const rng = seededRng(seed);
   let lines = 0, cash = 0, bonus = 0, trigger = 0, feature = 0;
-  let hits = 0, collects = 0, hw = 0, hwWin = 0;
+  let hits = 0, collects = 0, hw = 0, hwWin = 0, hwWinSq = 0;
   let sumBase = 0, sumSqBase = 0, sumLike = 0, sumSqLike = 0;
   let sumGame = 0, sumSqGame = 0;
   for (let i = 0; i < spins; i++) {
@@ -142,6 +143,7 @@ function simulateOption(Engine, id, spins, seed) {
       feature += o.featureX;
       hw++;
       hwWin += o.featureX;
+      hwWinSq += o.featureX * o.featureX;
     } else if (o.collectType === 'standard') {
       cash += o.collectX;
       collects++;
@@ -188,6 +190,7 @@ function simulateOption(Engine, id, spins, seed) {
     collectHit: collects ? spins / collects : null,
     hwHit: hw ? spins / hw : null,
     hwAvg: hw ? hwWin / hw : null,
+    hwAvgHalf: hw > 1 ? 1.96 * Math.sqrt((hwWinSq / hw - (hwWin / hw) * (hwWin / hw)) / hw) : null,
     hits, collects, hwTriggers: hw,
   };
 }
