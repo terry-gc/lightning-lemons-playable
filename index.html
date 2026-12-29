@@ -135,6 +135,12 @@ body.hw .controls,body.hw .panels{display:none}
 .modal.on{display:flex;animation:fade .3s}
 @keyframes fade{from{opacity:0}}
 .sheet{width:min(100%,520px);max-height:100%;overflow:auto;background:linear-gradient(#1b2257,#0d1136);border:2px solid var(--gold);border-radius:18px;padding:18px;text-align:center}
+.sheet.wide{width:min(100%,920px)}
+.sheet .note{font-size:12px;text-align:left;color:#d6dbff}
+.sheet table.sim{font-size:12px}
+.sheet table.sim th,.sheet table.sim td{white-space:nowrap}
+.sheet .swipe{display:none}
+@media (max-width:700px){.sheet .swipe{display:block}}
 .sheet h2{font:900 italic 24px Georgia,serif;color:var(--lemon);margin-bottom:10px}
 .sheet h3{font-size:13px;letter-spacing:2px;color:var(--blue);margin:14px 0 6px;text-transform:uppercase}
 .sheet p{margin:6px 0;color:#d6dbff}
@@ -1455,7 +1461,7 @@ async function bigWin(x) {
 /* ---------- modal ---------- */
 let closeModal = null;
 function popup(html, autoMs = 0) {
-  const m = $('#modal'); $('#sheet').innerHTML = html; m.classList.add('on'); $('#sheet').scrollTop = 0;
+  const m = $('#modal'); $('#sheet').classList.remove('wide'); $('#sheet').innerHTML = html; m.classList.add('on'); $('#sheet').scrollTop = 0;
   return new Promise(res => {
     closeModal = () => { m.classList.remove('on'); closeModal = null; res(); };
     const mine = closeModal;
@@ -1684,6 +1690,27 @@ function paytable() {
   <button class="primary" data-close>BACK</button>`);
 }
 const pc = x => (x*100).toFixed(3) + '%';
+/* Recorded from tools/sim-ante-bets.js: 100,000,000 spins per option, seeds 1102026 onward.
+   rtp pays every win on the base bet. like scales only the Hold & Win respin win by the spin cost. */
+const ANTE_SIM = [
+  { id:'Standard Game', spins:100000000, seed:1102026, cost:1, rtp:0.961323, rtpHalf:0.001605, like:0.961323, likeHalf:0.001605, lines:0.251743, cash:0.068538, bonus:0.177383, trigger:0.064312, hw:0.399348, hwLike:0.399348, anyPaid:4.627, collectHit:26.493, hwHit:104.803, hwAvg:41.853 },
+  { id:'AnteBet5', spins:100000000, seed:1202029, cost:1.5, rtp:0.773193, rtpHalf:0.001231, like:0.961812, likeHalf:0.001732, lines:0.171184, cash:0.045645, bonus:0.118289, trigger:0.060837, hw:0.377237, hwLike:0.565856, anyPaid:4.487, collectHit:26.507, hwHit:73.865, hwAvg:41.797 },
+  { id:'AnteBet10 (1)', spins:100000000, seed:1302032, cost:2, rtp:0.676147, rtpHalf:0.000970, like:0.962114, likeHalf:0.001718, lines:0.126983, cash:0.060580, bonus:0.156570, trigger:0.046046, hw:0.285967, hwLike:0.571935, anyPaid:3.994, collectHit:14.989, hwHit:73.164, hwAvg:41.845 },
+  { id:'AnteBet10 (2)', spins:100000000, seed:1402035, cost:2, rtp:0.633109, rtpHalf:0.000985, like:0.961619, likeHalf:0.001812, lines:0.128515, cash:0.034216, bonus:0.088832, trigger:0.053037, hw:0.328509, hwLike:0.657019, anyPaid:4.441, collectHit:26.500, hwHit:63.618, hwAvg:41.798 },
+  { id:'AnteBet20', spins:100000000, seed:1502038, cost:3, rtp:0.459711, rtpHalf:0.000698, like:0.964265, likeHalf:0.001905, lines:0.084900, cash:0.022813, bonus:0.059063, trigger:0.040658, hw:0.252277, hwLike:0.756831, anyPaid:4.418, collectHit:26.505, hwHit:55.301, hwAvg:41.853 },
+];
+/* Workbook figures from the v1-1-0 ante sheets. RTP is a share of total spin cost and assumes Hold & Win pays on the total bet.
+   anyPaid is the workbook Standard figure only. Ante any-paid-win rates are not in the workbook. */
+const ANTE_WORKBOOK = {
+  'Standard Game': { lines:0.25184, cash:0.06845, bonus:0.17744, trigger:0.06424, base:0.56197, hw:0.39600, total:0.95797, hwHit:104.895, collectHit:26.502, anyPaid:4.326, hwAvg:41.538 },
+  'AnteBet5': { lines:0.17113, cash:0.04564, bonus:0.11829, trigger:0.06079, base:0.39585, hw:0.56215, total:0.95800, hwHit:73.892, collectHit:26.502, anyPaid:null, hwAvg:41.538 },
+  'AnteBet10 (1)': { lines:0.12700, cash:0.06047, bonus:0.15675, trigger:0.04605, base:0.39027, hw:0.56769, total:0.95795, hwHit:73.171, collectHit:15.000, anyPaid:null, hwAvg:41.538 },
+  'AnteBet10 (2)': { lines:0.12854, cash:0.03423, bonus:0.08872, trigger:0.05301, base:0.30450, hw:0.65353, total:0.95803, hwHit:63.559, collectHit:26.502, anyPaid:null, hwAvg:41.538 },
+  'AnteBet20': { lines:0.08499, cash:0.02282, bonus:0.05915, trigger:0.04058, base:0.20753, hw:0.75045, total:0.95799, hwHit:55.351, collectHit:26.502, anyPaid:null, hwAvg:41.538 },
+};
+const NOT_IN_WORKBOOK = 'not in the workbook';
+const hitText = n => n == null ? NOT_IN_WORKBOOK : '1 in ' + Number(n).toFixed(3);
+const pctHalf = (x, half) => pc(x) + ' +/- ' + pc(half);
 const exactCache = {};
 /* Exact base-game figures for the selected option, cached by option id. */
 function exactForOption() {
@@ -1707,7 +1734,25 @@ function mathsPanel() {
     ['Hold & Win trigger prizes','trigger',R.trigger],
   ];
   const workbook = cost === 1;
-  popup(`<h2>Maths &amp; test panel</h2><h3>Exact base-game RTP (full enumeration · v1-1-0 · ${opt.id})</h3>
+  popup(`<h2>Maths &amp; test panel</h2>
+  <h3>Simulated results and workbook figures</h3>
+  <p class="note">Each option was simulated for ${fmt(ANTE_SIM[0].spins)} spins with the playable engine, including Hold &amp; Win unused Boost and Multi zones staying on the same cells. RTP is win divided by total spin cost. The 95% interval is shown beside each simulated total.</p>
+  <p class="note swipe">Swipe each table sideways to see every column.</p>
+  <p class="note"><b>Payout basis.</b> This playable pays lines, base collects, trigger prizes and Hold &amp; Win on the $1.00 base bet. The simulated RTP column uses that rule. The workbook ante totals of about 95.8% assume Hold &amp; Win respin wins pay on the total bet, while lines, collects and trigger prizes still pay on the base bet. The like-for-like column rescales only the simulated Hold &amp; Win respin win by the spin cost, so it can be compared with those workbook totals. The gap between the two simulated columns is that payout-rule difference, not a simulation error.</p>
+  <div class="scroll"><table class="sim"><tr><th>Option</th><th>Cost</th><th>Simulated RTP, Hold &amp; Win on base bet</th><th>Like-for-like RTP, Hold &amp; Win on total bet</th><th>Workbook RTP</th></tr>
+  ${ANTE_SIM.map(s => { const w = ANTE_WORKBOOK[s.id]; return `<tr><td>${s.id}</td><td>${s.cost}×</td><td>${pctHalf(s.rtp, s.rtpHalf)}</td><td>${pctHalf(s.like, s.likeHalf)}</td><td>${pc(w.total)}</td></tr>`; }).join('')}
+  </table></div>
+  <div class="scroll"><table class="sim"><tr><th>Option</th><th></th><th>Lines</th><th>Cash collect</th><th>Bonus collect</th><th>Trigger prizes</th><th>Hold &amp; Win</th><th>Total</th></tr>
+  ${ANTE_SIM.map(s => { const w = ANTE_WORKBOOK[s.id]; return `<tr><td>${s.id}</td><td>Simulated, base bet</td><td>${pc(s.lines)}</td><td>${pc(s.cash)}</td><td>${pc(s.bonus)}</td><td>${pc(s.trigger)}</td><td>${pc(s.hw)}</td><td>${pc(s.rtp)}</td></tr>
+    <tr><td></td><td>Simulated, like-for-like</td><td>${pc(s.lines)}</td><td>${pc(s.cash)}</td><td>${pc(s.bonus)}</td><td>${pc(s.trigger)}</td><td>${pc(s.hwLike)}</td><td>${pc(s.like)}</td></tr>
+    <tr><td></td><td>Workbook</td><td>${pc(w.lines)}</td><td>${pc(w.cash)}</td><td>${pc(w.bonus)}</td><td>${pc(w.trigger)}</td><td>${pc(w.hw)}</td><td>${pc(w.total)}</td></tr>`; }).join('')}
+  </table></div>
+  <div class="scroll"><table class="sim"><tr><th>Option</th><th></th><th>Any paid win</th><th>Collect</th><th>Hold &amp; Win</th><th>Average Hold &amp; Win win</th></tr>
+  ${ANTE_SIM.map(s => { const w = ANTE_WORKBOOK[s.id]; return `<tr><td>${s.id}</td><td>Simulated</td><td>${hitText(s.anyPaid)}</td><td>${hitText(s.collectHit)}</td><td>${hitText(s.hwHit)}</td><td>${s.hwAvg.toFixed(3)}× base bet</td></tr>
+    <tr><td></td><td>Workbook</td><td>${hitText(w.anyPaid)}</td><td>${hitText(w.collectHit)}</td><td>${hitText(w.hwHit)}</td><td>${w.hwAvg.toFixed(3)}× bet</td></tr>`; }).join('')}
+  </table></div>
+  <p class="note">The workbook Hold &amp; Win average is 41.538×. The playable average is higher because unused Boost and Multi zones stay on the same cells. That raises both simulated totals above the exact figures that use the workbook average. Base-game lines, collects and trigger prizes match the workbook split within the simulation interval.</p>
+  <h3>Exact base-game RTP (full enumeration · v1-1-0 · ${opt.id})</h3>
   <p style="font-size:12px">Figures are a share of the ${formatMoney(spinCost())} spin cost. Hold &amp; Win pays on the ${formatMoney(BET)} base bet.${workbook ? '' : ' The workbook ante totals assume Hold &amp; Win pays on the total bet, so they are not shown here.'}</p>
   <table><tr><th></th><th>This build</th><th>Workbook</th></tr>${rows.map(r => `<tr><td>${r[0]}</td><td>${pc(ofCost(E[r[1]]))}</td><td>${workbook && r[2] != null ? pc(r[2]) : ''}</td></tr>`).join('')}
   <tr><th>Base game total</th><th>${pc(ofCost(E.total))}</th><th>${workbook ? pc(R.base) : ''}</th></tr>
@@ -1721,6 +1766,7 @@ function mathsPanel() {
   <h3>This session</h3><table><tr><td>Spins</td><td>${fmt(s.spins)}</td></tr><tr><td>RTP (lines / collect / Hold &amp; Win)</td><td>${s.staked ? pc((s.lines+s.collect+s.feature)/s.staked) + ' (' + pc(s.lines/s.staked) + ' / ' + pc(s.collect/s.staked) + ' / ' + pc(s.feature/s.staked) + ')' : 'no spins yet'}</td></tr>
   <tr><td>Hits / collects / modifiers / triggers</td><td>${s.hits} / ${s.collects} / ${s.mods} / ${s.bonus}</td></tr><tr><td>Best win</td><td>${fx(s.best)}</td></tr></table>
   <div class="btns" style="margin-top:8px"><button id="reset">Reset balance and stats</button></div><button class="primary" data-close>BACK TO GAME</button>`);
+  $('#sheet').classList.add('wide');
   $('#sim').onclick = simulate; $('#simhw').onclick = simulateFeatures;
   $('#reset').onclick = () => { if (state.busy) return; state.balance = DEFAULT_MULT*BET; state.balanceUnlimited = false; state.lastWin = 0; for (const k in s) s[k] = 0; refreshHud(); closeModal(); mathsPanel(); };
 }
