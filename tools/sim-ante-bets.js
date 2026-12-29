@@ -10,9 +10,8 @@
  * Usage:
  *   node tools/sim-ante-bets.js [--spins N] [--seed N] [--option NAME] [--pilot]
  *
- * RTP is win divided by total spin cost. The playable pays every win on the
- * base bet. A second total scales only the Hold & Win respin win by the cost,
- * which is the workbook's ante payout basis.
+ * RTP is win divided by total spin cost. Every win, including Hold & Win,
+ * pays on the base bet.
  */
 
 const fs = require('fs');
@@ -21,15 +20,15 @@ const path = require('path');
 const REPO_ROOT = path.resolve(__dirname, '..');
 const INDEX = path.join(REPO_ROOT, 'index.html');
 
-/** Workbook figures from the v1-1-0 ante sheets, as recorded in the ante maths spec.
- *  RTP values are a share of total spin cost and assume Hold & Win pays on the total bet.
+/** Workbook figures from the revised v1-1-0 ante sheets.
+ *  RTP values are a share of total spin cost. Hold & Win pays on the base bet.
  *  anyPaid is present only for Standard Game. Ante any-paid-win rates are not in the workbook. */
 const WORKBOOK = {
-  'Standard Game': { cost: 1, lines: 0.25184, cash: 0.06845, bonus: 0.17744, trigger: 0.06424, base: 0.56197, hw: 0.39600, total: 0.95797, hwHit: 104.895, collectHit: 26.502, anyPaid: 4.326, hwAvg: 41.538 },
-  'AnteBet5': { cost: 1.5, lines: 0.17113, cash: 0.04564, bonus: 0.11829, trigger: 0.06079, base: 0.39585, hw: 0.56215, total: 0.95800, hwHit: 73.892, collectHit: 26.502, anyPaid: null, hwAvg: 41.538 },
-  'AnteBet10 (1)': { cost: 2, lines: 0.12700, cash: 0.06047, bonus: 0.15675, trigger: 0.04605, base: 0.39027, hw: 0.56769, total: 0.95795, hwHit: 73.171, collectHit: 15.000, anyPaid: null, hwAvg: 41.538 },
-  'AnteBet10 (2)': { cost: 2, lines: 0.12854, cash: 0.03423, bonus: 0.08872, trigger: 0.05301, base: 0.30450, hw: 0.65353, total: 0.95803, hwHit: 63.559, collectHit: 26.502, anyPaid: null, hwAvg: 41.538 },
-  'AnteBet20': { cost: 3, lines: 0.08499, cash: 0.02282, bonus: 0.05915, trigger: 0.04058, base: 0.20753, hw: 0.75045, total: 0.95799, hwHit: 55.351, collectHit: 26.502, anyPaid: null, hwAvg: 41.538 },
+  'Standard Game': { cost: 1, lines: 0.251842, cash: 0.068454, bonus: 0.177439, trigger: 0.064238, base: 0.561974, hw: 0.395996, total: 0.957970, hwHit: 104.895, collectHit: 26.502, anyPaid: 4.326, hwAvg: 41.538 },
+  'AnteBet5': { cost: 1.5, lines: 0.169654, cash: 0.045636, bonus: 0.118293, trigger: 0.087149, base: 0.420732, hw: 0.537226, total: 0.957957, hwHit: 51.546, collectHit: 26.502, anyPaid: null, hwAvg: 41.538 },
+  'AnteBet10 (1)': { cost: 2, lines: 0.127770, cash: 0.069785, bonus: 0.180888, trigger: 0.066934, base: 0.445377, hw: 0.412611, total: 0.857988, hwHit: 50.336, collectHit: 12.998, anyPaid: null, hwAvg: 41.538 },
+  'AnteBet10 (2)': { cost: 2, lines: 0.127000, cash: 0.034227, bonus: 0.088720, trigger: 0.098828, base: 0.348775, hw: 0.609225, total: 0.958000, hwHit: 34.091, collectHit: 26.502, anyPaid: null, hwAvg: 41.538 },
+  'AnteBet20': { cost: 3, lines: 0.078828, cash: 0.060472, bonus: 0.156748, trigger: 0.092390, base: 0.388438, hw: 0.569533, total: 0.957971, hwHit: 24.311, collectHit: 10.000, anyPaid: null, hwAvg: 41.538 },
 };
 
 /**
@@ -133,7 +132,7 @@ function simulateOption(Engine, id, spins, seed) {
   const rng = seededRng(seed);
   let lines = 0, cash = 0, bonus = 0, trigger = 0, feature = 0;
   let hits = 0, collects = 0, hw = 0, hwWin = 0, hwWinSq = 0;
-  let sumBase = 0, sumSqBase = 0, sumLike = 0, sumSqLike = 0;
+  let sumBase = 0, sumSqBase = 0;
   let sumGame = 0, sumSqGame = 0;
   for (let i = 0; i < spins; i++) {
     const o = Engine.play(rng);
@@ -156,17 +155,13 @@ function simulateOption(Engine, id, spins, seed) {
     if (o.totalX) hits++;
     const gameWin = o.lineX + o.collectX;
     const baseWin = gameWin + o.featureX;
-    const likeWin = gameWin + o.featureX * cost;
     sumGame += gameWin;
     sumSqGame += gameWin * gameWin;
     sumBase += baseWin;
     sumSqBase += baseWin * baseWin;
-    sumLike += likeWin;
-    sumSqLike += likeWin * likeWin;
   }
   const game = interval(sumGame, sumSqGame, spins);
   const base = interval(sumBase, sumSqBase, spins);
-  const like = interval(sumLike, sumSqLike, spins);
   const ofCost = x => x / spins / cost;
   return {
     id,
@@ -177,15 +172,12 @@ function simulateOption(Engine, id, spins, seed) {
     rtpGameHalf: game.half / cost,
     rtpBase: base.mean / cost,
     rtpBaseHalf: base.half / cost,
-    rtpLike: like.mean / cost,
-    rtpLikeHalf: like.half / cost,
     sdBase: base.sd,
     lines: ofCost(lines),
     cash: ofCost(cash),
     bonus: ofCost(bonus),
     trigger: ofCost(trigger),
     hw: ofCost(feature),
-    hwLike: feature / spins,
     anyPaid: hits ? spins / hits : null,
     collectHit: collects ? spins / collects : null,
     hwHit: hw ? spins / hw : null,
@@ -220,8 +212,7 @@ function main() {
     process.stderr.write('Simulating ' + id + ' for ' + spins + ' spins, seed ' + seed + '\n');
     const row = simulateOption(Engine, id, spins, seed);
     results.push(row);
-    process.stderr.write(id + ' base RTP ' + pct(row.rtpBase) + ' +/- ' + pct(row.rtpBaseHalf) +
-      ', like-for-like ' + pct(row.rtpLike) + ' +/- ' + pct(row.rtpLikeHalf) + '\n');
+    process.stderr.write(id + ' RTP ' + pct(row.rtpBase) + ' +/- ' + pct(row.rtpBaseHalf) + '\n');
   }
   const out = { generatedAt: new Date().toISOString(), spins, seed: args.seed, elapsedMs: Date.now() - t0, results, workbook: WORKBOOK };
   process.stdout.write(JSON.stringify(out, null, 2) + '\n');
