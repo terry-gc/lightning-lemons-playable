@@ -256,11 +256,14 @@ header{grid-area:logo;align-self:center;min-width:0;margin:0 -3.2px 0 -8px}   /*
 .bay{container-type:inline-size}
 .val{font-size:5.4cqw}
 .val.coin{font-size:7.4cqw}.val.coin.jpcoin{font-size:6.2cqw}
-body:not(.hw) #app{width:min(100%,1100px,calc((100vh - var(--potsh) - 205px)*1.68 + 20px));min-width:min(100%,420px)}
+body:not(.hw) #app{grid-template-columns:16.4% minmax(0,1fr) 24%;width:min(100%,1100px,calc((100vh - var(--potsh) - 205px)*1.68 + 20px));min-width:min(100%,420px)}
 body.hw #app{grid-template-columns:16.97% minmax(0,1fr) 14%;width:min(100%,1100px,calc((100vh - var(--potsh) - 165px)*1.356 + 20px));min-width:min(100%,420px)}
 .controls{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;min-width:0;padding-left:2px;container-type:inline-size}
 .controls .tog{align-self:stretch;justify-self:auto;padding:10px 0;font-size:clamp(10px,15cqw,14px);font-weight:700;white-space:nowrap}
-#spin{width:min(100cqw,96px);height:min(100cqw,96px);padding:0;font-size:clamp(13px,22cqw,19px)}
+#spin{width:min(46cqw,72px);height:min(46cqw,72px);padding:0;font-size:clamp(11px,13cqw,16px);flex:0 0 auto}
+.spinrow{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-width:0}
+#ante{flex:1 1 auto;min-width:0;max-width:none;padding:7px 2px;border:1px solid var(--gold);border-radius:10px;background:#0e1338;color:var(--gold);font-size:clamp(9px,8.2cqw,12px);font-weight:800;letter-spacing:0}
+#ante:disabled{opacity:.55}
 body.hw .controls,body.hw .panels{display:none}
 /* Hold & Win read-outs in the right-hand column, COLLECT at its foot */
 .hwhud{grid-area:side;align-self:center;gap:10px;min-width:0;padding-left:2px;container-type:inline-size}
@@ -284,10 +287,13 @@ body.hw.ending #hwend{grid-area:side;align-self:end;justify-self:stretch;margin:
   body:not(.hw) #app,body.hw #app{grid-template-columns:20.4% minmax(0,1fr);width:100%;
     grid-template-areas:"meters meters" "banner banner" "logo pots" "jps stage" "side side" "end end" "status status" "panels panels"}
   header{margin:0 .8px 0 -4px}
-  .controls{display:grid;grid-template-columns:1fr auto 1fr;gap:12px}
-  #mystery{grid-column:1;grid-row:1}#forcebtn{grid-column:3;grid-row:1}
-  .controls #turbo,.controls #spin,.controls #auto{grid-row:2}
+  .controls{display:grid;grid-template-columns:1fr auto auto 1fr;gap:10px}
+  #mystery{grid-column:1;grid-row:1}#forcebtn{grid-column:4;grid-row:1}
+  .controls #turbo{grid-column:1;grid-row:2}
+  .controls .spinrow{grid-column:2 / 4;grid-row:2;width:auto}
+  .controls #auto{grid-column:1 / -1;grid-row:3;justify-self:center;width:min(100%,180px)}
   #spin{width:68px;height:68px;font-size:16px}
+  #ante{max-width:132px;font-size:12px;flex:0 1 132px}
   .controls .tog{font-size:13px}
   .hwhud{container-type:normal}
   .hwtop{flex-direction:row;justify-content:center;background:none;border:0;padding:0}.hwtop b{font-size:16px}.chip{font-size:11px}
@@ -346,7 +352,7 @@ body.hw[data-hwv=split] .pot[data-k=split],body.hw[data-hwv=bs] .pot[data-k=spli
 <button class="primary" id="hwend">COLLECT</button>
 <div class="status" id="status" aria-live="polite">Press SPIN or the space bar</div>
 <div class="meters"><div class="m"><b>BALANCE</b><div class="step"><span id="bal"></span><button id="setbtn" aria-haspopup="menu" aria-expanded="false">SET</button></div></div><div class="m"><b>BET</b><span id="bet"></span></div><div class="m"><b>LAST WIN</b><span id="win"></span></div></div>
-<div class="controls"><button class="tog" id="mystery" aria-pressed="false">MYSTERY 5×+</button><button class="tog" id="forcebtn" aria-label="Force a spin outcome">FORCE</button><button class="tog" id="turbo">TURBO</button><button id="spin">SPIN</button><button class="tog" id="auto" aria-haspopup="menu" aria-expanded="false">AUTO</button></div>
+<div class="controls"><button class="tog" id="mystery" aria-pressed="false">MYSTERY 5×+</button><button class="tog" id="forcebtn" aria-label="Force a spin outcome">FORCE</button><button class="tog" id="turbo">TURBO</button><div class="spinrow"><button id="spin">SPIN</button><select id="ante" aria-label="Bet option"></select></div><button class="tog" id="auto" aria-haspopup="menu" aria-expanded="false">AUTO</button></div>
 <nav class="panels"><button id="info">PAYTABLE</button><button id="maths">MATHS</button><button id="snd">SOUND</button></nav>
 </main>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
@@ -357,8 +363,30 @@ const Engine = (() => {
   const M = MATHS;                       // injected at build time
   const COIN_BET = 10;                   // minBet: one coin of a line pay is 1/10 of the total bet
   const LINES = M.lines;                 // row index per reel
-  const SETS = Object.keys(M.weights).filter(k => M.weights[k] > 0);
-  const SET_TOTAL = SETS.reduce((a,k) => a + M.weights[k], 0);
+  /* Ante options change only the reel-set weights and the spin cost. Every weight row totals 15000. */
+  const BET_OPTIONS = [
+    { id: 'Standard Game', cost: 1,   weights: { RS0: 1003, RS1: 1238, RS2: 5600, RS3: 6450, RS4: 143, RS5: 283, RS6: 283 } },
+    { id: 'AnteBet5',      cost: 1.5, weights: { RS0: 691,  RS1: 1490, RS2: 5600, RS3: 6450, RS4: 203, RS5: 283, RS6: 283 } },
+    { id: 'AnteBet10 (1)', cost: 2,   weights: { RS0: 395,  RS1: 1350, RS2: 5600, RS3: 6450, RS4: 205, RS5: 500, RS6: 500 } },
+    { id: 'AnteBet10 (2)', cost: 2,   weights: { RS0: 638,  RS1: 1510, RS2: 5600, RS3: 6450, RS4: 236, RS5: 283, RS6: 283 } },
+    { id: 'AnteBet20',     cost: 3,   weights: { RS0: 713,  RS1: 1400, RS2: 5600, RS3: 6450, RS4: 271, RS5: 283, RS6: 283 } },
+  ];
+  let activeOption = BET_OPTIONS[0];
+  let WEIGHTS = activeOption.weights;
+  let SETS = Object.keys(WEIGHTS).filter(k => WEIGHTS[k] > 0);
+  let SET_TOTAL = SETS.reduce((a,k) => a + WEIGHTS[k], 0);
+  /* Switch the active reel-set weights. Throws if the option is unknown or its weights do not total 15000. */
+  function setBetOption(id) {
+    const opt = BET_OPTIONS.find(o => o.id === id);
+    if (!opt) throw new Error('Unknown bet option ' + id);
+    const total = Object.keys(opt.weights).reduce((a,k) => a + opt.weights[k], 0);
+    if (total !== 15000) throw new Error(id + ' weights total ' + total + ', expected 15000');
+    activeOption = opt; WEIGHTS = opt.weights;
+    SETS = Object.keys(WEIGHTS).filter(k => WEIGHTS[k] > 0);
+    SET_TOTAL = SETS.reduce((a,k) => a + WEIGHTS[k], 0);
+    return opt;
+  }
+  const betOption = () => activeOption;
   const COIN_TOTAL = M.coins.reduce((a,c) => a + c[1], 0);
   const AVG_COIN = M.coins.reduce((a,c) => a + c[0]*c[1], 0) / COIN_TOTAL;
   const COLLECT_BONUS = { none: 0, boost: 1, multiplier: 2, split: 4 };
@@ -404,7 +432,7 @@ const Engine = (() => {
     return arr;
   }
   function chooseSet(rng) {
-    let r = rng(SET_TOTAL); for (const k of SETS) { r -= M.weights[k]; if (r < 0) return k; }
+    let r = rng(SET_TOTAL); for (const k of SETS) { r -= WEIGHTS[k]; if (r < 0) return k; }
     throw new Error('set');
   }
   const isSpecial = s => s === 'PRIZE' || s === 'COLLECT';
@@ -490,7 +518,7 @@ const Engine = (() => {
       const st = M.strips[set];
       const win = st.map(s => s.map((_, i) => [0,1,2].map(k => s[(i+k) % s.length])));
       const N = st[0].length * st[1].length * st[2].length;
-      const p = M.weights[set] / SET_TOTAL / N;
+      const p = WEIGHTS[set] / SET_TOTAL / N;
       for (const a of win[0]) for (const b of win[1]) for (const c of win[2]) {
         if (!b.includes('COLLECT')) continue;
         const n = a.filter(x => x === 'PRIZE').length + c.filter(x => x === 'PRIZE').length;
@@ -626,7 +654,7 @@ const Engine = (() => {
       const win = st.map(s => s.map((_, i) => [0,1,2].map(k => s[(i+k) % s.length])));
       const info = win.map(w => w.map(c => ({ c, n: c.filter(x => x === 'PRIZE').length, col: c.includes('COLLECT') })));
       const N = st[0].length * st[1].length * st[2].length;
-      const p = M.weights[set] / SET_TOTAL / N;
+      const p = WEIGHTS[set] / SET_TOTAL / N;
       for (const a of info[0]) for (const b of info[1]) for (const c of info[2]) {
         const coins = evalLines([a.c,b.c,c.c]).coins;
         R.lines += p * coins / COIN_BET;
@@ -668,7 +696,7 @@ const Engine = (() => {
   }
 
   return { COIN_BET, LINES, COLLECT_BONUS, BONUS_NAMES, BONUS_WEIGHTS, TARGET_WEIGHTS, MULTIS, BOOSTS, LADDER, JP_NAMES, SPLIT_COPIES, VARIANTS, HW, HW_ROWS, HW_REELS, COLLECT_REEL,
-    boosted, shuffle, M, spin, feature, complete, play, exact, evalLines, windowAt, cryptoRng, AVG_COIN, hwVariantWeights };
+    BET_OPTIONS, setBetOption, betOption, boosted, shuffle, M, spin, feature, complete, play, exact, evalLines, windowAt, cryptoRng, AVG_COIN, hwVariantWeights };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 
@@ -714,11 +742,22 @@ const VARNAME = {
 };
 const hwGods = mask => ['boost', 'multi', 'split'].filter(k => mask & Engine.COLLECT_BONUS[k === 'multi' ? 'multiplier' : k]);
 
-const MYSTERY_MIN = 5, MYSTERY_KEY = 'll_mystery_coins';
+const MYSTERY_MIN = 5, MYSTERY_KEY = 'll_mystery_coins', ANTE_KEY = 'll_bet_option';
 const loadMystery = () => { try { return localStorage.getItem(MYSTERY_KEY) === '1'; } catch { return false; } };
-const saveMystery = on => { try { localStorage.setItem(MYSTERY_KEY, on ? '1' : '0'); } catch {} };
+const saveMystery = on => { try { localStorage.setItem(MYSTERY_KEY, on ? '1' : '0'); } catch (err) { console.warn('Could not save mystery setting', err); } };
+/* Restore the last bet option. An unknown or unreadable value falls back to Standard Game. */
+const loadBetOption = () => {
+  try {
+    const id = localStorage.getItem(ANTE_KEY);
+    return Engine.BET_OPTIONS.some(o => o.id === id) ? id : 'Standard Game';
+  } catch (err) { console.warn('Could not read bet option', err); return 'Standard Game'; }
+};
+const saveBetOption = id => { try { localStorage.setItem(ANTE_KEY, id); } catch (err) { console.warn('Could not save bet option', err); } };
+/* Spin cost in coins: base bet times the selected option's cost multiplier. */
+const spinCost = () => Math.round(BET * Engine.betOption().cost);
 
-const state = { balance: DEFAULT_MULT*BET, balanceUnlimited: false, lastWin: 0, busy: false, turbo: false, sound: true, mystery: loadMystery(),
+Engine.setBetOption(loadBetOption());
+const state = { balance: DEFAULT_MULT*BET, balanceUnlimited: false, lastWin: 0, busy: false, turbo: false, sound: true, mystery: loadMystery(), betOption: Engine.betOption().id,
   autoRunning: false, autoLeft: 0, autoTotal: 0, autoPreset: 0,
   pots: { multi: 0, split: 0, boost: 0 }, force: null,
   stats: { spins: 0, staked: 0, lines: 0, collect: 0, feature: 0, hits: 0, collects: 0, mods: 0, bonus: 0, best: 0, std: 0, boostV: 0, multiV: 0, splitV: 0 } };
@@ -1526,7 +1565,7 @@ function outcome() {
 function clearWin() { $('.linesvg').innerHTML = ''; centerWin(null); $$('.cell').forEach(c => { c.classList.remove('win','dim','fire'); c.querySelectorAll('.val:not(.coin),.badges,.badge').forEach(e => e.remove()); }); }
 /* ---------- HUD ---------- */
 function refreshHud() {
-  $('#bet').textContent = formatMoney(BET);
+  $('#bet').textContent = formatMoney(spinCost());
   $('#bal').textContent = state.balanceUnlimited ? formatMoney(DEFAULT_MULT*BET) + '∞' : formatMoney(state.balance);
   $('#win').textContent = formatMoney(state.lastWin);
   $$('.jp').forEach((e,i) => setNum(e.querySelector('span'), formatMoney(JACKPOTS[i]*BET)));
@@ -1534,6 +1573,8 @@ function refreshHud() {
   $('#spin').textContent = auto ? 'STOP' : 'SPIN'; $('#spin').disabled = locked;
   $('#auto').textContent = auto ? `AUTO ${state.autoLeft}` : 'AUTO ▾'; $('#auto').disabled = locked; $('#auto').setAttribute('aria-pressed', auto);
   $('#setbtn').disabled = state.busy || auto;
+  $('#ante').disabled = state.busy || auto;
+  if ($('#ante').value !== state.betOption) $('#ante').value = state.betOption;
   $('#turbo').setAttribute('aria-pressed', state.turbo); $('#snd').textContent = state.sound ? 'SOUND ON' : 'SOUND OFF';
   $('#mystery').setAttribute('aria-pressed', state.mystery); $('#mystery').textContent = state.mystery ? 'MYSTERY 5×+ ON' : 'MYSTERY 5×+';
 }
@@ -1541,9 +1582,10 @@ function refreshHud() {
 /* ---------- one spin: debit at the start, credit only after the whole presentation ---------- */
 async function doSpin() {
   if (state.busy) return false;
-  if (!state.balanceUnlimited && state.balance < BET) { status('Insufficient balance. Use SET to top up'); return false; }
+  const cost = spinCost();
+  if (!state.balanceUnlimited && state.balance < cost) { status('Insufficient balance. Use SET to top up'); return false; }
   state.busy = true; closeMenus(); clearWin();
-  if (!state.balanceUnlimited) state.balance -= BET;
+  if (!state.balanceUnlimited) state.balance -= cost;
   refreshHud();
   const { o, forced } = outcome(), colours = colourPrizes(o);
   status(forced ? 'Forced outcome (not counted in session stats)' : 'Spinning…');
@@ -1557,11 +1599,11 @@ async function doSpin() {
   else if (collected) centerWin(`${o.hwTrigger ? 'HOLD & WIN' : 'COLLECT'} ${fx(collected)}`, clearOf(o));
   if (!o.hwTrigger) await bigWin(o.totalX);     // the feature already ends on its own total screen
   if (o.totalX >= 15) summary(o.totalX);
-  const payout = Math.round(o.totalX * BET);
+  const payout = Math.round(o.totalX * BET);   // lines, collects, trigger prizes and Hold & Win all pay on the base bet
   state.lastWin = payout; state.balance += payout;
   if (o.totalX) status(`Win ${fx(o.totalX)}` + (o.lineX && collected ? ` (lines ${fx(o.lineX)} + ${o.hwTrigger ? 'Hold & Win' : 'collect'} ${fx(collected)})` : collected ? (o.hwTrigger ? ' Hold & Win' : ' collect') : ' lines'));
   else status(o.collectRow >= 0 ? 'Collector landed with nothing to collect' : 'No win');
-  if (!forced) { const s = state.stats; s.spins++; s.staked += BET; s.lines += o.lineX*BET; s.collect += o.collectX*BET; s.feature += o.featureX*BET;
+  if (!forced) { const s = state.stats; s.spins++; s.staked += cost; s.lines += o.lineX*BET; s.collect += o.collectX*BET; s.feature += o.featureX*BET;
     if (o.totalX) s.hits++; if (o.collectX) s.collects++; if (o.collectType === 'bonus') s.mods++; if (o.hwTrigger) s.bonus++; s.best = Math.max(s.best, o.totalX); }
   state.busy = false; refreshHud();
   return true;
@@ -1571,7 +1613,7 @@ async function doSpin() {
 let autoRunId = 0;
 function syncBalanceToAutoCount(n) {
   const count = Math.max(0, n | 0); if (!count) return false;
-  state.balanceUnlimited = false; state.balance = count * BET; state.autoPreset = count; refreshHud(); return true;
+  state.balanceUnlimited = false; state.balance = count * spinCost(); state.autoPreset = count; refreshHud(); return true;
 }
 function stopAuto(reason) {
   state.autoRunning = false; state.autoLeft = 0; refreshHud();
@@ -1630,7 +1672,7 @@ function paytable() {
   const P = Engine.M.pay, L = Engine.LADDER, W = Engine.HW, tot = a => a.reduce((s,e) => s + e[1], 0);
   const mix = Engine.hwVariantWeights();
   const vw = Object.fromEntries(mix.map(([m,w]) => [Engine.VARIANTS[m], w / tot(mix)]));
-  popup(`<h2>Paytable</h2><p>Three of a kind on a line, left to right. Bet is ${formatMoney(BET)} per spin.</p>
+  popup(`<h2>Paytable</h2><p>Three of a kind on a line, left to right. Base bet is ${formatMoney(BET)}. ${Engine.betOption().id} costs ${formatMoney(spinCost())} per spin. Line wins, collects, trigger prizes and Hold &amp; Win pay on the base bet.</p>
   <div class="pt">${Object.keys(SYMNAME).map(s => `<div>${Art.S[s]}<span>${SYMNAME[s]}<br><b>${formatMoney(P[s]/10*BET)}</b> · ${fx(P[s]/10)}</span></div>`).join('')}</div>
   <h3>5 win lines</h3><div class="linepics">${Engine.LINES.map(l => `<div>${[0,1,2].map(row => [0,1,2].map(r => `<i class="${l[r]===row?'on':''}"></i>`).join('')).join('')}</div>`).join('')}</div>
   <h3>Instant Prizes and Collect</h3><div class="linepics">${SHOW.map(k => `<span class="icon">${Art.S['PRIZE_'+k]}</span>`).join('')}</div><p>The purple, blue and green lemon coins are the Instant Prizes. They land on reels 1 and 3 and Collect on reel 2. Each shows its coin value as it lands; it is paid when collected. Values: ${L.map(x => jpName(x) ? jpName(x) + ' ' + x + '×' : x + '×').join(', ')}.</p>
@@ -1642,9 +1684,15 @@ function paytable() {
   <button class="primary" data-close>BACK</button>`);
 }
 const pc = x => (x*100).toFixed(3) + '%';
-let exactCache = null;
+const exactCache = {};
+/* Exact base-game figures for the selected option, cached by option id. */
+function exactForOption() {
+  const id = Engine.betOption().id;
+  return exactCache[id] ||= Engine.exact();
+}
 function mathsPanel() {
-  const E = exactCache ||= Engine.exact(), s = state.stats, R = Engine.M.ref;
+  const E = exactForOption(), s = state.stats, R = Engine.M.ref, opt = Engine.betOption(), cost = opt.cost;
+  const ofCost = x => x / cost;
   const rows = [
     ['Line wins','lines',R.lines],
     ['Standard collect','std',R.cash],
@@ -1658,14 +1706,16 @@ function mathsPanel() {
     ['Bonus collect total','bonusTotal',R.bonus],
     ['Hold & Win trigger prizes','trigger',R.trigger],
   ];
-  popup(`<h2>Maths &amp; test panel</h2><h3>Exact base-game RTP (full enumeration · v1-1-0)</h3>
-  <table><tr><th></th><th>This build</th><th>Workbook</th></tr>${rows.map(r => `<tr><td>${r[0]}</td><td>${pc(E[r[1]])}</td><td>${r[2] != null ? pc(r[2]) : ''}</td></tr>`).join('')}
-  <tr><th>Base game total</th><th>${pc(E.total)}</th><th>${pc(R.base)}</th></tr>
-  <tr><td>Hit rate (any paid win)</td><td>1 in ${(1/E.hit).toFixed(2)}</td><td></td></tr><tr><td>One-side collect hit rate</td><td>1 in ${(1/E.pCollect).toFixed(2)}</td><td>1 in ${(1/R.oneSide).toFixed(2)}</td></tr><tr><td>Hold &amp; Win hit rate (trigger)</td><td>1 in ${(1/E.pBonus).toFixed(2)}</td><td>1 in ${(1/R.trigHit).toFixed(2)}</td></tr></table>
+  const workbook = cost === 1;
+  popup(`<h2>Maths &amp; test panel</h2><h3>Exact base-game RTP (full enumeration · v1-1-0 · ${opt.id})</h3>
+  <p style="font-size:12px">Figures are a share of the ${formatMoney(spinCost())} spin cost. Hold &amp; Win pays on the ${formatMoney(BET)} base bet.${workbook ? '' : ' The workbook ante totals assume Hold &amp; Win pays on the total bet, so they are not shown here.'}</p>
+  <table><tr><th></th><th>This build</th><th>Workbook</th></tr>${rows.map(r => `<tr><td>${r[0]}</td><td>${pc(ofCost(E[r[1]]))}</td><td>${workbook && r[2] != null ? pc(r[2]) : ''}</td></tr>`).join('')}
+  <tr><th>Base game total</th><th>${pc(ofCost(E.total))}</th><th>${workbook ? pc(R.base) : ''}</th></tr>
+  <tr><td>Hit rate (any paid win)</td><td>1 in ${(1/E.hit).toFixed(2)}</td><td></td></tr><tr><td>One-side collect hit rate</td><td>1 in ${(1/E.pCollect).toFixed(2)}</td><td>${workbook ? '1 in ' + (1/R.oneSide).toFixed(2) : ''}</td></tr><tr><td>Hold &amp; Win hit rate (trigger)</td><td>1 in ${(1/E.pBonus).toFixed(2)}</td><td>${workbook ? '1 in ' + (1/R.trigHit).toFixed(2) : ''}</td></tr></table>
   <h3>Hold &amp; Win, average feature win (× bet)</h3><table id="hwtab"><tr><th></th><th>Simulated</th><th>Workbook</th></tr>
   ${Engine.VARIANTS.map((n, m) => `<tr><td>${VARNAME[n]}</td><td id="hw${m}">–</td><td>${R.hw[n].toFixed(3)}</td></tr>`).join('')}
   <tr><th>Weighted average</th><th id="hwavg">–</th><th>${R.hw.avg.toFixed(3)}</th></tr></table>
-  <p style="font-size:12px">Workbook totals (v1-1-0): base game ${pc(R.base)} + Hold &amp; Win ${pc(R.hw.rtp)} = ${pc(R.base + R.hw.rtp)} (target ${pc(R.total)}).</p>
+  <p style="font-size:12px">${workbook ? `Workbook totals (v1-1-0): base game ${pc(R.base)} + Hold &amp; Win ${pc(R.hw.rtp)} = ${pc(R.base + R.hw.rtp)} (target ${pc(R.total)}).` : `This build, Hold &amp; Win on the base bet: base game ${pc(ofCost(E.total))} + Hold &amp; Win ${pc(ofCost(E.pBonus * R.hw.avg))} = ${pc(ofCost(E.total + E.pBonus * R.hw.avg))}.`}</p>
   <div class="btns"><button id="simhw">Run 200,000 features per version</button></div>
   <h3>Simulate the whole game</h3><div class="btns"><button id="sim">Run 2,000,000 spins</button></div><p id="simout"></p>
   <h3>This session</h3><table><tr><td>Spins</td><td>${fmt(s.spins)}</td></tr><tr><td>RTP (lines / collect / Hold &amp; Win)</td><td>${s.staked ? pc((s.lines+s.collect+s.feature)/s.staked) + ' (' + pc(s.lines/s.staked) + ' / ' + pc(s.collect/s.staked) + ' / ' + pc(s.feature/s.staked) + ')' : 'no spins yet'}</td></tr>
@@ -1680,8 +1730,8 @@ function simulate() {
   (function chunk() {
     if (!out.isConnected) return;
     for (let i = 0; i < 20000; i++) { const x = Engine.play(rng).totalX; sum += x; sq += x*x; } n += 20000;
-    const m = sum/n, sd = Math.sqrt(sq/n - m*m);
-    out.textContent = `${fmt(n)} spins: RTP ${pc(m)} ± ${pc(1.96*sd/Math.sqrt(n))} (95%), standard deviation ${sd.toFixed(2)}`;
+    const cost = Engine.betOption().cost, m = sum/n/cost, sd = Math.sqrt(sq/n - (sum/n)*(sum/n)) / cost;
+    out.textContent = `${fmt(n)} spins, ${Engine.betOption().id}: RTP ${pc(m)} ± ${pc(1.96*sd/Math.sqrt(n))} of total cost (95%), standard deviation ${sd.toFixed(2)}`;
     n < N ? setTimeout(chunk) : btn.disabled = false;
   })();
 }
@@ -1704,6 +1754,23 @@ function simulateFeatures() {
 $('.bay').insertAdjacentHTML('beforeend', Art.frame(3));
 KINDS.forEach(k => potEl(k).insertAdjacentHTML('afterbegin', Art.god(k)));
 { const o = Engine.windowAt('RS2', [27, 4, 41]); o.forEach((c,r) => paintCol(r, c, [])); }
+$('#ante').innerHTML = Engine.BET_OPTIONS.map(o => `<option value="${o.id}">${o.id}</option>`).join('');
+$('#ante').value = state.betOption;
+/* Apply a bet option: switch weights, show the new spin cost, and remember the choice. */
+function applyBetOption(id) {
+  if (state.busy || state.autoRunning) { $('#ante').value = state.betOption; return; }
+  try {
+    const opt = Engine.setBetOption(id);
+    state.betOption = opt.id; saveBetOption(opt.id); refreshHud();
+    status(`${opt.id}: ${formatMoney(spinCost())} per spin`);
+  } catch (err) {
+    Engine.setBetOption(state.betOption);
+    $('#ante').value = state.betOption;
+    status('Could not change bet option');
+    console.error(err);
+  }
+}
+$('#ante').onchange = () => applyBetOption($('#ante').value);
 $('#spin').onclick = pressSpin;
 $('#turbo').onclick = () => { state.turbo = !state.turbo; refreshHud(); };
 $('#auto').onclick = () => state.autoRunning ? stopAuto('Autoplay stopped') : menu?.el.id === 'autoMenu' ? closeMenus() : openAutoMenu();
@@ -1722,7 +1789,7 @@ document.addEventListener('keydown', e => {
   if (!e.repeat) pressSpin();
 });
 refreshHud(); preview();
-window.LL = { state, Engine, doSpin };
+window.LL = { state, Engine, doSpin, spinCost, applyBetOption };
 })();
 
 </script>
