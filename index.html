@@ -914,6 +914,25 @@ function presentationFeature(o) {
   return null;
 }
 
+/* True when this collect or Hold & Win awarded Boost, Multi, or Split. A plain collect or Standard Hold & Win has no pot bonus. */
+function potBonusAwarded(o) {
+  if (!o) throw new Error('potBonusAwarded needs an outcome');
+  return activeGods(o).length > 0;
+}
+
+/* Prize coins whose colour belongs to a triggered pot bonus. Other prizes stay on the initial spin. */
+function triggeredBonusPrizes(o) {
+  if (!o || !Array.isArray(o.prizes)) throw new Error('triggeredBonusPrizes needs an outcome');
+  const gods = activeGods(o);
+  if (!gods.length) return [];
+  const out = [];
+  for (const p of o.prizes) {
+    if (!p.colour) throw new Error('Prize is missing its pot colour');
+    if (gods.includes(p.colour)) out.push(p);
+  }
+  return out;
+}
+
 /* Draw Option 1, Option 2 or True Spin. `draw` returns an integer in [0, n). */
 function drawPresentationMode(feature, draw) {
   const table = POT_ODDS[feature];
@@ -939,9 +958,9 @@ function standInCandidates(set, reel) {
   return seen;
 }
 
-/* Grid shown when the reels first stop. Option 1 hides every PRIZE. Option 2 hides COLLECT.
-   Each hidden cell gets an HP or LP from that reel. The paid line-win signature stays the same,
-   so the landing does not show a line the Engine did not pay or hide one it did. */
+/* Grid shown when the reels first stop. Collect Lands hides only prizes for a triggered pot bonus.
+   Prizes Land hides COLLECT. Each hidden cell gets an HP or LP from that reel. The paid line-win
+   signature stays the same, so the landing does not show a line the Engine did not pay or hide one it did. */
 function buildLandGrid(o, mode, draw = presentRng) {
   if (!o || !o.grid) throw new Error('buildLandGrid needs an outcome grid');
   if (typeof draw !== 'function') throw new Error('stand-in draw must be a function');
@@ -949,10 +968,12 @@ function buildLandGrid(o, mode, draw = presentRng) {
   if (mode === 'true') return land;
   const hidden = [];
   if (mode === 'option1') {
-    if (!o.prizes.length) throw new Error('Option 1 needs prizes in the final outcome');
-    for (const p of o.prizes) hidden.push([p.reel, p.row]);
+    const bonusPrizes = triggeredBonusPrizes(o);
+    if (!bonusPrizes.length) throw new Error('Collect Lands needs a triggered bonus coin');
+    for (const p of bonusPrizes) hidden.push([p.reel, p.row]);
   } else if (mode === 'option2') {
-    if (o.collectRow < 0) throw new Error('Option 2 needs a Collect in the final outcome');
+    if (!potBonusAwarded(o)) throw new Error('Prizes Land needs a triggered pot bonus');
+    if (o.collectRow < 0) throw new Error('Prizes Land needs a Collect in the final outcome');
     hidden.push([1, o.collectRow]);
   } else throw new Error('Unknown presentation mode ' + mode);
   const want = lineSignature(o.grid);
@@ -976,21 +997,23 @@ function buildLandGrid(o, mode, draw = presentRng) {
 }
 
 /* Choose how to show an outcome the Engine has already decided.
-   Unforced spins always use the workbook odds. A force uses the panel switch only when the outcome is a Bonus Trigger or Base Game Collect. */
+   A fake pot presentation runs only when a pot bonus was awarded. A plain collect or Standard Hold & Win always plays as True Spin.
+   Unforced spins with a pot bonus use the workbook odds. A force uses the panel switch only when that pot bonus was awarded. */
 function choosePresentation(o, forcedSpin, draw = presentRng) {
   const feature = presentationFeature(o);
   if (!feature) return { feature: null, mode: 'true', landGrid: o.grid.map(col => col.slice()) };
+  if (!potBonusAwarded(o)) return { feature, mode: 'true', landGrid: o.grid.map(col => col.slice()), potBonus: false };
   const choice = state.presentSwitch;
   if (!PRESENT_CHOICES.includes(choice)) throw new Error('Unknown pot presentation switch ' + choice);
   let mode = 'true';
   if (forcedSpin && choice !== 'random') mode = choice;
   else mode = drawPresentationMode(feature, draw);
   try {
-    return { feature, mode, landGrid: buildLandGrid(o, mode, draw) };
+    return { feature, mode, landGrid: buildLandGrid(o, mode, draw), potBonus: true };
   } catch (err) {
     console.error('Pot presentation ' + mode + ' cannot be shown without changing the paid line wins', err);
     if (mode === 'true') throw err;
-    return { feature, mode: 'true', landGrid: o.grid.map(col => col.slice()), fallback: mode, reason: err && err.message ? err.message : String(err) };
+    return { feature, mode: 'true', landGrid: o.grid.map(col => col.slice()), potBonus: true, fallback: mode, reason: err && err.message ? err.message : String(err) };
   }
 }
 
@@ -1001,37 +1024,34 @@ const POT_FLY_MS = 900;
 const POT_FLY_STAGGER_MS = 140;
 const POT_LAND_MS = 220;
 
-/* Pots that burst before the hidden symbols appear. Option 2 bursts one pot. Option 1 bursts each pot that supplies a prize. */
+/* Pots that burst before the hidden symbols appear. Prizes Land bursts one triggered bonus pot.
+   Collect Lands bursts each triggered pot that supplies a bonus coin. A pot with no awarded bonus never bursts. */
 function presentationBurstKeys(o, mode) {
-  if (mode === 'option2') {
-    const gods = activeGods(o);
-    if (gods.length) return [gods[0]];
-    const colour = o.prizes[0] && o.prizes[0].colour;
-    if (!colour) throw new Error('Option 2 needs a prize colour to choose the bursting pot');
-    return [colour];
-  }
+  const gods = activeGods(o);
+  if (!gods.length) throw new Error('No pot burst without a triggered pot bonus');
+  if (mode === 'option2') return [gods[0]];
   if (mode !== 'option1') throw new Error('No pot burst for presentation ' + mode);
   const keys = [];
-  for (const p of o.prizes) {
-    if (!p.colour) throw new Error('Option 1 prize is missing its pot colour');
+  for (const p of triggeredBonusPrizes(o)) {
+    if (!gods.includes(p.colour)) throw new Error('Collect Lands prize colour is not a triggered bonus');
     if (!keys.includes(p.colour)) keys.push(p.colour);
   }
-  if (!keys.length) throw new Error('Option 1 needs prize colours to choose the bursting pots');
+  if (!keys.length) throw new Error('Collect Lands needs triggered bonus coins to choose the bursting pots');
   return keys;
 }
 
 /* Items the bursting pots add, each tied to the pot it leaves from. */
 function presentationAdds(o, colours, mode) {
   if (mode === 'option1') {
-    return o.prizes.map(p => {
+    return triggeredBonusPrizes(o).map(p => {
       const colour = colours[p.reel][p.row] || p.colour;
-      if (!colour) throw new Error('Option 1 prize has no pot colour');
+      if (!colour) throw new Error('Collect Lands prize has no pot colour');
       return { reel: p.reel, row: p.row, sym: 'PRIZE', colour, value: p.value, pot: colour };
     });
   }
   if (mode === 'option2') {
     const pot = presentationBurstKeys(o, mode)[0];
-    if (o.collectRow < 0) throw new Error('Option 2 needs a Collect row');
+    if (o.collectRow < 0) throw new Error('Prizes Land needs a Collect row');
     return [{ reel: 1, row: o.collectRow, sym: 'COLLECT', colour: null, value: undefined, pot }];
   }
   throw new Error('No added items for presentation ' + mode);
@@ -2173,7 +2193,7 @@ document.addEventListener('keydown', e => {
   if (!e.repeat) pressSpin();
 });
 refreshHud(); preview();
-window.LL = { state, Engine, doSpin, spinCost, applyBetOption, choosePresentation, buildLandGrid, drawPresentationMode, presentationFeature, lineSignature, savePresentSwitch, flyRevealHTML };
+window.LL = { state, Engine, doSpin, spinCost, applyBetOption, choosePresentation, buildLandGrid, drawPresentationMode, presentationFeature, potBonusAwarded, triggeredBonusPrizes, activeGods, lineSignature, savePresentSwitch, flyRevealHTML };
 })();
 
 </script>
