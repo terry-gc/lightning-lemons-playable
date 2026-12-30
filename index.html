@@ -35,7 +35,6 @@ header{display:flex;align-items:center;justify-content:center;gap:8px}
 .pot.anticipate .sym{animation:potpulse .45s ease-in-out infinite}
 .potfly{position:fixed;pointer-events:none;z-index:21;display:flex;align-items:center;justify-content:center}
 .potfly .sym{width:100%;height:100%;object-fit:contain}
-.potfly .coin{position:absolute;left:50%;top:73%;transform:translate(-50%,-50%)}
 @keyframes gulp{35%{transform:scale(1.22);filter:drop-shadow(0 0 14px var(--c)) drop-shadow(0 0 26px var(--c)) brightness(1.45)}}
 @keyframes burst{30%{transform:scale(1.65) rotate(-7deg);filter:drop-shadow(0 0 30px var(--c)) brightness(1.8)}55%{transform:scale(1.5) rotate(7deg)}80%{transform:scale(.7);filter:brightness(3) drop-shadow(0 0 40px var(--c))}}
 @keyframes potpulse{50%{transform:scale(calc(var(--s,.82) * 1.16));filter:drop-shadow(0 0 16px var(--c)) drop-shadow(0 0 28px var(--c)) brightness(1.4)}}
@@ -1058,6 +1057,20 @@ function finishRevealGrid(o, colours, items) {
   KINDS.forEach(syncPot);
 }
 
+/* Flight art only. Option 1 flies the base-game coin with no value, jackpot label, or mystery mark.
+   The landed cell still uses cellHTML, so the value appears only after the coin arrives. Option 2 flies COLLECT, which has no value. */
+function flyRevealHTML(item, colours) {
+  if (!item || !colours) throw new Error('flyRevealHTML needs an item and prize colours');
+  if (item.sym === 'PRIZE') {
+    const colour = colours[item.reel] && colours[item.reel][item.row] || item.colour;
+    const art = Art.S[symKey('PRIZE', colour)];
+    if (!art) throw new Error('Missing prize coin art for ' + colour);
+    return art;
+  }
+  if (item.sym === 'COLLECT') return cellHTML('COLLECT');
+  throw new Error('No flight art for ' + item.sym);
+}
+
 /* Fly one added symbol from its pot to the reel cell. Positions are read every frame so a resize stays aligned. */
 async function flyFromPot(item, colours) {
   const potSym = potEl(item.pot) && potEl(item.pot).querySelector('.sym');
@@ -1066,7 +1079,7 @@ async function flyFromPot(item, colours) {
   const flyer = document.createElement('div');
   flyer.className = 'potfly';
   flyer.dataset.pot = item.pot;
-  flyer.innerHTML = item.sym === 'PRIZE' ? cellHTML('PRIZE', colours[item.reel][item.row], item.value) : cellHTML('COLLECT');
+  flyer.innerHTML = flyRevealHTML(item, colours);
   document.body.appendChild(flyer);
   const startBox = potSym.getBoundingClientRect();
   const size = Math.max(36, Math.min(startBox.width, startBox.height) * 0.72);
@@ -1791,7 +1804,7 @@ function forcePanel() {
     `<button data-force="${hwCoinForceKey(n)}">${n} coins</button>`).join('')}</div></div>
   <div class="btns">${HW_FORCES.map(f => `<button data-force="${f}">${f.replace('Hold & Win: ', '')}</button>`).join('')}</div>
   <h3>Pot presentation</h3>
-  <div class="present-switch" id="presentSwitch" role="group" aria-label="Pot presentation">${[['option1','Option 1'],['option2','Option 2'],['true','True Spin'],['random','Random']].map(([id, label]) =>
+  <div class="present-switch" id="presentSwitch" role="group" aria-label="Pot presentation">${[['option1','Collect Lands'],['option2','Prizes Land'],['true','True Spin'],['random','Random']].map(([id, label]) =>
     `<button type="button" data-present="${id}" aria-pressed="${state.presentSwitch === id ? 'true' : 'false'}" class="${state.presentSwitch === id ? 'on' : ''}">${label}</button>`).join('')}</div>
   <h3>Other</h3><div class="btns">${GENERAL_FORCES.map(f => `<button data-force="${f}">${f}</button>`).join('')}<button data-force="__last" ${state.lastOutcome ? '' : 'disabled'}>Play last game</button></div>
   <button class="primary" data-close>BACK TO GAME</button>`);
@@ -2160,7 +2173,7 @@ document.addEventListener('keydown', e => {
   if (!e.repeat) pressSpin();
 });
 refreshHud(); preview();
-window.LL = { state, Engine, doSpin, spinCost, applyBetOption, choosePresentation, buildLandGrid, drawPresentationMode, presentationFeature, lineSignature, savePresentSwitch };
+window.LL = { state, Engine, doSpin, spinCost, applyBetOption, choosePresentation, buildLandGrid, drawPresentationMode, presentationFeature, lineSignature, savePresentSwitch, flyRevealHTML };
 })();
 
 </script>
