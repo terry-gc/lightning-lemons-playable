@@ -32,8 +32,13 @@ header{display:flex;align-items:center;justify-content:center;gap:8px}
 .pot .pips i.on{background:var(--c);box-shadow:0 0 6px var(--c)}
 .pot.gulp .sym{animation:gulp .25s}
 .pot.burst .sym{animation:burst .8s}
+.pot.anticipate .sym{animation:potpulse .45s ease-in-out infinite}
+.potfly{position:fixed;pointer-events:none;z-index:21;display:flex;align-items:center;justify-content:center}
+.potfly .sym{width:100%;height:100%;object-fit:contain}
+.potfly .coin{position:absolute;left:50%;top:73%;transform:translate(-50%,-50%)}
 @keyframes gulp{35%{transform:scale(1.22);filter:drop-shadow(0 0 14px var(--c)) drop-shadow(0 0 26px var(--c)) brightness(1.45)}}
 @keyframes burst{30%{transform:scale(1.65) rotate(-7deg);filter:drop-shadow(0 0 30px var(--c)) brightness(1.8)}55%{transform:scale(1.5) rotate(7deg)}80%{transform:scale(.7);filter:brightness(3) drop-shadow(0 0 40px var(--c))}}
+@keyframes potpulse{50%{transform:scale(calc(var(--s,.82) * 1.16));filter:drop-shadow(0 0 16px var(--c)) drop-shadow(0 0 28px var(--c)) brightness(1.4)}}
 /* Hold & Win HUD: replaces the pots while the feature runs */
 .hwhud{display:none;flex-direction:column;gap:6px}
 body.hw .hwhud{display:flex}
@@ -169,6 +174,9 @@ td:first-child,th:first-child{text-align:left}
 .fhead h3{margin:0}
 .mysmod{font-size:11px;padding:4px 10px;border-radius:999px;border:1px solid var(--gold);color:var(--gold);background:rgba(255,213,74,.08);cursor:pointer;font-weight:700;letter-spacing:.3px}
 .mysmod.on{background:linear-gradient(180deg,#ffe066,#d49b00);color:#1b1200;border-color:#fff3b0;box-shadow:0 0 10px rgba(255,213,74,.55)}
+.present-switch{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 4px}
+.present-switch button{font-size:12px;padding:6px 10px}
+.present-switch button.on{background:linear-gradient(180deg,#ffe066,#d49b00);color:#1b1200;border-color:#fff3b0;box-shadow:0 0 10px rgba(255,213,74,.55);font-weight:800}
 .scroll{overflow-x:auto}
 body.big .sheet{border-width:3px;box-shadow:0 0 60px #ffd54a}
 #bigamt{font:900 52px system-ui;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 20px var(--gold)}
@@ -759,7 +767,8 @@ const VARNAME = {
 };
 const hwGods = mask => ['boost', 'multi', 'split'].filter(k => mask & Engine.COLLECT_BONUS[k === 'multi' ? 'multiplier' : k]);
 
-const MYSTERY_MIN = 5, MYSTERY_KEY = 'll_mystery_coins', ANTE_KEY = 'll_bet_option';
+const MYSTERY_MIN = 5, MYSTERY_KEY = 'll_mystery_coins', ANTE_KEY = 'll_bet_option', PRESENT_KEY = 'll_pot_presentation';
+const PRESENT_CHOICES = ['option1', 'option2', 'true', 'random'];
 const loadMystery = () => { try { return localStorage.getItem(MYSTERY_KEY) === '1'; } catch { return false; } };
 const saveMystery = on => { try { localStorage.setItem(MYSTERY_KEY, on ? '1' : '0'); } catch (err) { console.warn('Could not save mystery setting', err); } };
 /* Restore the last bet option. An unknown or unreadable value falls back to Standard Game. */
@@ -770,6 +779,20 @@ const loadBetOption = () => {
   } catch (err) { console.warn('Could not read bet option', err); return 'Standard Game'; }
 };
 const saveBetOption = id => { try { localStorage.setItem(ANTE_KEY, id); } catch (err) { console.warn('Could not save bet option', err); } };
+/* Force-panel pot presentation. Random is the default and uses the workbook odds. */
+function loadPresentSwitch() {
+  try {
+    const id = localStorage.getItem(PRESENT_KEY);
+    return PRESENT_CHOICES.includes(id) ? id : 'random';
+  } catch (err) {
+    console.warn('Could not read pot presentation switch', err);
+    return 'random';
+  }
+}
+function savePresentSwitch(id) {
+  if (!PRESENT_CHOICES.includes(id)) throw new Error('Unknown pot presentation ' + id);
+  try { localStorage.setItem(PRESENT_KEY, id); } catch (err) { console.warn('Could not save pot presentation switch', err); }
+}
 /* Spin cost in coins: base bet times the selected option's cost multiplier. */
 const spinCost = () => Math.round(BET * Engine.betOption().cost);
 const anteCost = () => spinCost() - BET;   // extra stake above the $1.00 base bet
@@ -777,7 +800,7 @@ const anteCost = () => spinCost() - BET;   // extra stake above the $1.00 base b
 Engine.setBetOption(loadBetOption());
 const state = { balance: DEFAULT_MULT*BET, balanceUnlimited: false, lastWin: 0, busy: false, turbo: false, sound: true, mystery: loadMystery(), betOption: Engine.betOption().id,
   autoRunning: false, autoLeft: 0, autoTotal: 0, autoPreset: 0,
-  pots: { multi: 0, split: 0, boost: 0 }, force: null, presentMode: null,
+  pots: { multi: 0, split: 0, boost: 0 }, force: null, presentSwitch: loadPresentSwitch(), lastPresentation: null,
   stats: { spins: 0, staked: 0, lines: 0, collect: 0, feature: 0, hits: 0, collects: 0, mods: 0, bonus: 0, best: 0, std: 0, boostV: 0, multiV: 0, splitV: 0 } };
 const fmt = n => n.toLocaleString('en-GB');
 const formatMoney = coins => '$' + ((Number(coins) || 0) * COIN_DOLLARS).toFixed(2);   // Balance, Bet, Last Win, jackpot meters
@@ -953,68 +976,165 @@ function buildLandGrid(o, mode, draw = presentRng) {
   return valid[draw(valid.length)];
 }
 
-/* Choose how to show an outcome the Engine has already decided. A forced mode is consumed once. */
-function choosePresentation(o, draw = presentRng) {
+/* Choose how to show an outcome the Engine has already decided.
+   Unforced spins always use the workbook odds. A force uses the panel switch only when the outcome is a Bonus Trigger or Base Game Collect. */
+function choosePresentation(o, forcedSpin, draw = presentRng) {
   const feature = presentationFeature(o);
-  const forced = state.presentMode;
-  state.presentMode = null;
-  if (!feature) {
-    if (forced) throw new Error('Presentation force ' + forced + ' needs a Bonus Trigger or a Base Game Collect');
-    return { feature: null, mode: 'true', landGrid: o.grid.map(col => col.slice()) };
+  if (!feature) return { feature: null, mode: 'true', landGrid: o.grid.map(col => col.slice()) };
+  const choice = state.presentSwitch;
+  if (!PRESENT_CHOICES.includes(choice)) throw new Error('Unknown pot presentation switch ' + choice);
+  let mode = 'true';
+  if (forcedSpin && choice !== 'random') mode = choice;
+  else mode = drawPresentationMode(feature, draw);
+  try {
+    return { feature, mode, landGrid: buildLandGrid(o, mode, draw) };
+  } catch (err) {
+    console.error('Pot presentation ' + mode + ' cannot be shown without changing the paid line wins', err);
+    if (mode === 'true') throw err;
+    return { feature, mode: 'true', landGrid: o.grid.map(col => col.slice()), fallback: mode, reason: err && err.message ? err.message : String(err) };
   }
-  if (forced && forced !== 'option1' && forced !== 'option2' && forced !== 'true') throw new Error('Unknown presentation force ' + forced);
-  const mode = forced || drawPresentationMode(feature, draw);
-  return { feature, mode, landGrid: buildLandGrid(o, mode, draw) };
 }
 
-/* Pots that burst before the hidden symbols appear. Option 2 bursts one pot. Option 1 bursts the pots tied to the outcome. */
+/* Real wall-clock timings for the pot reveal. Pulse finishes before any added item moves. */
+const POT_PULSE_MS = 900;
+const POT_BURST_MS = 280;
+const POT_FLY_MS = 900;
+const POT_FLY_STAGGER_MS = 140;
+const POT_LAND_MS = 220;
+
+/* Pots that burst before the hidden symbols appear. Option 2 bursts one pot. Option 1 bursts each pot that supplies a prize. */
 function presentationBurstKeys(o, mode) {
-  const gods = activeGods(o);
   if (mode === 'option2') {
+    const gods = activeGods(o);
     if (gods.length) return [gods[0]];
     const colour = o.prizes[0] && o.prizes[0].colour;
     if (!colour) throw new Error('Option 2 needs a prize colour to choose the bursting pot');
     return [colour];
   }
   if (mode !== 'option1') throw new Error('No pot burst for presentation ' + mode);
-  if (gods.length) return gods;
-  if (o.hwTrigger) return KINDS.slice();
   const keys = [];
-  for (const p of o.prizes) if (p.colour && !keys.includes(p.colour)) keys.push(p.colour);
+  for (const p of o.prizes) {
+    if (!p.colour) throw new Error('Option 1 prize is missing its pot colour');
+    if (!keys.includes(p.colour)) keys.push(p.colour);
+  }
   if (!keys.length) throw new Error('Option 1 needs prize colours to choose the bursting pots');
   return keys;
 }
 
-/* After the pots burst, put the hidden PRIZEs or COLLECT into their final cells. */
-async function revealPresentation(o, colours, show) {
-  if (!show || show.mode === 'true') return;
-  const keys = presentationBurstKeys(o, show.mode);
-  for (const k of keys) {
-    const pot = potEl(k);
-    pot.dataset.step = 3;
-    replay(pot, 'burst');
+/* Items the bursting pots add, each tied to the pot it leaves from. */
+function presentationAdds(o, colours, mode) {
+  if (mode === 'option1') {
+    return o.prizes.map(p => {
+      const colour = colours[p.reel][p.row] || p.colour;
+      if (!colour) throw new Error('Option 1 prize has no pot colour');
+      return { reel: p.reel, row: p.row, sym: 'PRIZE', colour, value: p.value, pot: colour };
+    });
   }
-  jingle([196, 262, 330, 392], .1);
-  await delay(700);
-  if (show.mode === 'option1') {
-    for (const p of o.prizes) {
-      const c = cell(p.reel, p.row);
-      c.dataset.s = 'PRIZE';
-      c.innerHTML = cellHTML('PRIZE', colours[p.reel][p.row], p.value);
-      c.classList.add('land');
-    }
-  } else if (show.mode === 'option2') {
-    const c = cell(1, o.collectRow);
-    c.dataset.s = 'COLLECT';
-    c.innerHTML = cellHTML('COLLECT');
-    c.classList.add('land');
-  } else throw new Error('Cannot reveal presentation ' + show.mode);
+  if (mode === 'option2') {
+    const pot = presentationBurstKeys(o, mode)[0];
+    if (o.collectRow < 0) throw new Error('Option 2 needs a Collect row');
+    return [{ reel: 1, row: o.collectRow, sym: 'COLLECT', colour: null, value: undefined, pot }];
+  }
+  throw new Error('No added items for presentation ' + mode);
+}
+
+/* Put one revealed symbol into its final cell, replacing the stand-in. */
+function placeRevealItem(item, colours) {
+  const c = cell(item.reel, item.row);
+  if (!c) throw new Error('Missing reel cell ' + item.reel + ',' + item.row);
+  c.dataset.s = item.sym;
+  c.innerHTML = item.sym === 'PRIZE' ? cellHTML('PRIZE', colours[item.reel][item.row], item.value) : cellHTML('COLLECT');
+  c.classList.add('land');
+}
+
+/* Place every final symbol and clear any leftover flight nodes. Used after a normal reveal and after a failed animation. */
+function finishRevealGrid(o, colours, items) {
+  for (const item of items) placeRevealItem(item, colours);
   shown[0] = { syms: o.grid[0], colours: colours[0] };
   shown[1] = { syms: o.grid[1], colours: colours[1] };
   shown[2] = { syms: o.grid[2], colours: colours[2] };
-  keys.forEach(k => potEl(k).classList.remove('burst'));
+  document.querySelectorAll('.potfly').forEach(el => el.remove());
+  KINDS.forEach(k => potEl(k).classList.remove('anticipate', 'burst'));
   KINDS.forEach(syncPot);
-  await delay(250);
+}
+
+/* Fly one added symbol from its pot to the reel cell. Positions are read every frame so a resize stays aligned. */
+async function flyFromPot(item, colours) {
+  const potSym = potEl(item.pot) && potEl(item.pot).querySelector('.sym');
+  const dest = cell(item.reel, item.row);
+  if (!potSym || !dest) throw new Error('Cannot fly ' + item.sym + ' from pot ' + item.pot);
+  const flyer = document.createElement('div');
+  flyer.className = 'potfly';
+  flyer.dataset.pot = item.pot;
+  flyer.innerHTML = item.sym === 'PRIZE' ? cellHTML('PRIZE', colours[item.reel][item.row], item.value) : cellHTML('COLLECT');
+  document.body.appendChild(flyer);
+  const startBox = potSym.getBoundingClientRect();
+  const size = Math.max(36, Math.min(startBox.width, startBox.height) * 0.72);
+  flyer.style.width = size + 'px';
+  flyer.style.height = size + 'px';
+  try {
+    await new Promise((resolve, reject) => {
+      const t0 = performance.now();
+      const step = now => {
+        try {
+          const from = potSym.getBoundingClientRect();
+          const to = dest.getBoundingClientRect();
+          const k = Math.min(1, (now - t0) / POT_FLY_MS);
+          const g = k * k * (3 - 2 * k);
+          const x0 = from.left + from.width / 2, y0 = from.top + from.height / 2;
+          const x1 = to.left + to.width / 2, y1 = to.top + to.height / 2;
+          const x = x0 + (x1 - x0) * g;
+          const y = y0 + (y1 - y0) * g - Math.sin(g * Math.PI) * 36;
+          const scale = 0.72 + 0.28 * g;
+          flyer.style.left = (x - size / 2) + 'px';
+          flyer.style.top = (y - size / 2) + 'px';
+          flyer.style.transform = 'scale(' + scale + ')';
+          if (k < 1) requestAnimationFrame(step);
+          else resolve();
+        } catch (err) { reject(err); }
+      };
+      requestAnimationFrame(step);
+    });
+  } finally {
+    flyer.remove();
+  }
+}
+
+/* After the pots burst, fly each hidden PRIZE or COLLECT from its pot onto the reel. */
+async function revealPresentation(o, colours, show) {
+  if (!show || show.mode === 'true') return;
+  const keys = presentationBurstKeys(o, show.mode);
+  const items = presentationAdds(o, colours, show.mode);
+  try {
+    for (const k of keys) {
+      const pot = potEl(k);
+      pot.dataset.step = 3;
+      pot.classList.add('anticipate');
+    }
+    jingle([330, 392, 440], .12);
+    await realDelay(POT_PULSE_MS);
+    keys.forEach(k => potEl(k).classList.remove('anticipate'));
+    for (const k of keys) replay(potEl(k), 'burst');
+    jingle([196, 262, 330, 392], .1);
+    await realDelay(POT_BURST_MS);
+    const byPot = new Map();
+    for (const item of items) {
+      const n = byPot.get(item.pot) || 0;
+      byPot.set(item.pot, n + 1);
+      item.delayMs = n * POT_FLY_STAGGER_MS;
+    }
+    await Promise.all(items.map(async item => {
+      if (item.delayMs) await realDelay(item.delayMs);
+      await flyFromPot(item, colours);
+      placeRevealItem(item, colours);
+      beep(item.sym === 'COLLECT' ? 880 : 660, .16, 'sine', .07);
+    }));
+    finishRevealGrid(o, colours, items);
+    await realDelay(POT_LAND_MS);
+  } catch (err) {
+    console.error('Pot reveal animation failed', err);
+    finishRevealGrid(o, colours, items);
+  }
 }
 
 /* ---------- reel spin: start together, stop L>R, linear then bounce ---------- */
@@ -1671,12 +1791,23 @@ function forcePanel() {
     `<button data-force="${hwCoinForceKey(n)}">${n} coins</button>`).join('')}</div></div>
   <div class="btns">${HW_FORCES.map(f => `<button data-force="${f}">${f.replace('Hold & Win: ', '')}</button>`).join('')}</div>
   <h3>Pot presentation</h3>
-  <div class="frow"><b>Hold &amp; Win</b><div class="btns">${['Option 1', 'Option 2', 'True Spin'].map(n => `<button data-force="Hold &amp; Win: ${n}">${n}</button>`).join('')}</div></div>
-  <div class="frow"><b>Base Game Collect</b><div class="btns">${['Option 1', 'Option 2', 'True Spin'].map(n => `<button data-force="Collect: ${n}">${n}</button>`).join('')}</div></div>
+  <div class="present-switch" id="presentSwitch" role="group" aria-label="Pot presentation">${[['option1','Option 1'],['option2','Option 2'],['true','True Spin'],['random','Random']].map(([id, label]) =>
+    `<button type="button" data-present="${id}" aria-pressed="${state.presentSwitch === id ? 'true' : 'false'}" class="${state.presentSwitch === id ? 'on' : ''}">${label}</button>`).join('')}</div>
   <h3>Other</h3><div class="btns">${GENERAL_FORCES.map(f => `<button data-force="${f}">${f}</button>`).join('')}<button data-force="__last" ${state.lastOutcome ? '' : 'disabled'}>Play last game</button></div>
   <button class="primary" data-close>BACK TO GAME</button>`);
   syncMysBtn();
   $('#forceMys').onclick = () => { state.forceMys = !state.forceMys; syncMysBtn(); };
+  $$('#presentSwitch [data-present]').forEach(b => b.onclick = () => {
+    const id = b.dataset.present;
+    if (!PRESENT_CHOICES.includes(id)) throw new Error('Unknown pot presentation ' + id);
+    state.presentSwitch = id;
+    savePresentSwitch(id);
+    $$('#presentSwitch [data-present]').forEach(other => {
+      const on = other.dataset.present === id;
+      other.classList.toggle('on', on);
+      other.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  });
   $$('[data-force]').forEach(b => b.onclick = () => {
     if (b.dataset.label && b.dataset.n && state.forceMys) {
       if (!state.mystery) { state.mystery = true; saveMystery(true); refreshHud(); }
@@ -1702,20 +1833,6 @@ const FORCES = {
   'Hold & Win: Boost + Multi + Split': o => o.hwTrigger && variantAllowed(o.prizes.length, 7),
   'Hold & Win: Extra Collector': o => o.hwTrigger && o.feature && o.feature.collectors.length > 1,
   'Big win (15×+)': o => o.totalX >= 15,
-  'Hold & Win: Option 1': o => o.hwTrigger,
-  'Hold & Win: Option 2': o => o.hwTrigger,
-  'Hold & Win: True Spin': o => o.hwTrigger,
-  'Collect: Option 1': o => o.collectType === 'standard' || o.collectType === 'bonus',
-  'Collect: Option 2': o => o.collectType === 'standard' || o.collectType === 'bonus',
-  'Collect: True Spin': o => o.collectType === 'standard' || o.collectType === 'bonus',
-};
-const PRESENT_FORCE = {
-  'Hold & Win: Option 1': 'option1',
-  'Hold & Win: Option 2': 'option2',
-  'Hold & Win: True Spin': 'true',
-  'Collect: Option 1': 'option1',
-  'Collect: Option 2': 'option2',
-  'Collect: True Spin': 'true',
 };
 for (const n of HW_COIN_COUNTS) FORCES[hwCoinForceKey(n)] = o => o.hwTrigger && o.prizes.length === n;
 for (const g of COLLECT_FORCE_GROUPS) {
@@ -1742,9 +1859,7 @@ function outcome() {
   if (!state.force) return keep({ o: Engine.play(rng), forced: false });
   const name = state.force, test = FORCES[name], fv = FORCE_VARIANT[name]; state.force = null;
   if (!test) throw new Error('Unknown force ' + name);
-  state.presentMode = PRESENT_FORCE[name] || null;
   for (let i = 0; i < 2e6; i++) { const o = Engine.complete(Engine.spin(rng), rng, fv); if (test(o)) return keep({ o, forced: true }); }
-  state.presentMode = null;
   throw new Error('No outcome found for force ' + name);
 }
 function clearWin() { $('.linesvg').innerHTML = ''; centerWin(null); $$('.cell').forEach(c => { c.classList.remove('win','dim','fire'); c.querySelectorAll('.val:not(.coin),.badges,.badge').forEach(e => e.remove()); }); }
@@ -1775,10 +1890,20 @@ async function doSpin() {
   if (!state.balanceUnlimited) state.balance -= cost;
   refreshHud();
   let o, forced, colours, show;
+  const requestedForce = state.force;
   try {
     ({ o, forced } = outcome());
     colours = colourPrizes(o);
-    show = choosePresentation(o);
+    show = choosePresentation(o, forced);
+    state.lastPresentation = show;
+    if (show.fallback) {
+      console.error('Pot presentation fallback', {
+        force: requestedForce || (forced ? 'forced' : 'unforced'),
+        wanted: show.fallback,
+        reason: show.reason,
+        feature: show.feature,
+      });
+    }
   } catch (err) {
     state.busy = false; refreshHud();
     status(err && err.message ? err.message : 'Could not start the spin');
@@ -2035,7 +2160,7 @@ document.addEventListener('keydown', e => {
   if (!e.repeat) pressSpin();
 });
 refreshHud(); preview();
-window.LL = { state, Engine, doSpin, spinCost, applyBetOption, choosePresentation, buildLandGrid, drawPresentationMode, presentationFeature, lineSignature };
+window.LL = { state, Engine, doSpin, spinCost, applyBetOption, choosePresentation, buildLandGrid, drawPresentationMode, presentationFeature, lineSignature, savePresentSwitch };
 })();
 
 </script>
